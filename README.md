@@ -74,16 +74,17 @@ Interactive vanilla HTML, CSS, and JavaScript dashboard (with **Auto / Light / D
 ## Local Development
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-python update_data.py
+# Start local preview server (default port 8000)
+./dev.sh
 
-# Serve the static site locally
-python3 -m http.server 8000
+# Refresh data.json and start local preview server
+./dev.sh --update
+
+# Custom port
+./dev.sh 3000
 ```
 
-Open `http://localhost:8000` in your browser.
+Open `http://localhost:8000` in your browser. `./dev.sh` automatically creates `.venv` and installs `requirements.txt` if needed when updating `data.json`.
 
 ## Deploy to GitHub Pages
 
