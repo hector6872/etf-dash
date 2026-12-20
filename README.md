@@ -3,7 +3,7 @@
 [![Update ETF Data & Deploy Pages](https://github.com/hector6872/etf-dash/actions/workflows/update.yml/badge.svg?branch=main)](https://github.com/hector6872/etf-dash/actions/workflows/update.yml)
 [![Last Data Update](https://img.shields.io/github/last-commit/hector6872/etf-dash/main?path=data.json&label=data%20updated&color=089981)](https://github.com/hector6872/etf-dash/commits/main/data.json)
 [![Live Dashboard](https://img.shields.io/badge/dashboard-live-2962ff)](https://hector6872.github.io/etf-dash/)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE.md)
 
 Interactive vanilla HTML, CSS, and JavaScript dashboard (with **Auto / Light / Dark** theme) to compare the daily performance of 29 US ETFs (the 11 S&P 500 sectors + thematic niches), automatically updated every trading day via GitHub Actions and hosted for free on GitHub Pages.
 
@@ -93,4 +93,4 @@ Open `http://localhost:8000` in your browser.
 
 ## License
 
-This project is licensed under the MIT License — see the [LICENSE](./LICENSE) file for details.
+This project is licensed under the MIT License — see the [LICENSE.md](./LICENSE.md) file for details.
