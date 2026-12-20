@@ -1,0 +1,750 @@
+(() => {
+    "use strict";
+
+    const THEME_KEY = "color-scheme";
+    const PREFS_KEY = "etf-dash:prefs:v1";
+    const VALID_TIMEFRAMES = new Set(["1M", "3M", "6M", "YTD", "1Y"]);
+    const VALID_STREAK_DIRS = new Set(["all", "up", "down"]);
+    const VALID_STREAK_MINS = new Set([2, 3, 4, 5]);
+    const VALID_SORT_KEYS = new Set(["ticker", "name", "category", "lastPrice", "ret1D", "ret1M", "ret1Y", "streak"]);
+    const DARK_MQL = window.matchMedia("(prefers-color-scheme: dark)");
+
+    const LINE_COLORS = [
+        "#2962ff", "#089981", "#f23645", "#ff9800", "#ab47bc",
+        "#26c6da", "#ec407a", "#d4e157", "#5c6bc0", "#ffa726",
+        "#66bb6a", "#29b6f6", "#ef5350", "#8d6e63", "#7e57c2"
+    ];
+
+    const DEFAULT_SELECTED = ["SMH", "XLK", "XLE", "URA", "GLD"];
+    const COLLATOR = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
+
+    let CATEGORIES = ["All"];
+    let TRADING_DATES = [];
+    let ETF_DATA = [];
+    const ETF_MAP = new Map();
+    const ROW_MAP = new Map();
+
+    const state = {
+        theme: "auto", // 'auto' | 'light' | 'dark'
+        category: "All",
+        timeframe: "1Y",
+        search: "",
+        streakDir: "all", // 'all' | 'up' | 'down'
+        streakMin: 2,
+        selectedTickers: new Set(),
+        sortKey: "ret1Y",
+        sortDir: "descending" // 'ascending' | 'descending'
+    };
+
+    let chartInstance = null;
+
+    /* ======================================================================
+       Theme (auto / light / dark)
+       ====================================================================== */
+
+    function getStoredTheme() {
+        try {
+            const saved = localStorage.getItem(THEME_KEY);
+            if (saved === "light" || saved === "dark") return saved;
+        } catch {
+            // Storage blocked; fall back to system
+        }
+        return "auto";
+    }
+
+    function getEffectiveScheme() {
+        if (state.theme === "light" || state.theme === "dark") return state.theme;
+        return DARK_MQL.matches ? "dark" : "light";
+    }
+
+    function applyTheme(theme, { persist = true } = {}) {
+        state.theme = theme === "light" || theme === "dark" ? theme : "auto";
+
+        const meta = document.querySelector('meta[name="color-scheme"]');
+        if (meta) {
+            meta.content = state.theme === "auto" ? "light dark" : state.theme;
+        }
+
+        if (persist) {
+            try {
+                if (state.theme === "auto") {
+                    localStorage.removeItem(THEME_KEY);
+                } else {
+                    localStorage.setItem(THEME_KEY, state.theme);
+                }
+            } catch {
+                // Ignore storage errors
+            }
+        }
+
+        updateThemeButtons();
+        syncChartTheme();
+    }
+
+    function updateThemeButtons() {
+        const autoHint = DARK_MQL.matches ? "dark" : "light";
+        document.querySelectorAll(".theme-btn").forEach(btn => {
+            const active = btn.dataset.theme === state.theme;
+            btn.classList.toggle("is-active", active);
+            btn.setAttribute("aria-pressed", String(active));
+            if (btn.dataset.theme === "auto") {
+                btn.title = `Auto (system: ${autoHint})`;
+            }
+        });
+    }
+
+    function getChartPalette() {
+        const isDark = getEffectiveScheme() === "dark";
+        return {
+            tooltipBg: isDark ? "#131722" : "#ffffff",
+            tooltipTitle: isDark ? "#ffffff" : "#0f172a",
+            tooltipBody: isDark ? "#d1d4dc" : "#1e293b",
+            tooltipBorder: isDark ? "#2a2e39" : "#dce1eb",
+            gridColor: isDark ? "rgba(42, 46, 57, 0.35)" : "rgba(148, 163, 184, 0.25)",
+            zeroLineColor: isDark ? "rgba(255, 255, 255, 0.35)" : "rgba(15, 23, 42, 0.35)",
+            tickColor: isDark ? "#787b86" : "#64748b"
+        };
+    }
+
+    function syncChartTheme() {
+        if (!chartInstance) return;
+        const p = getChartPalette();
+        const opts = chartInstance.options;
+
+        opts.plugins.tooltip.backgroundColor = p.tooltipBg;
+        opts.plugins.tooltip.titleColor = p.tooltipTitle;
+        opts.plugins.tooltip.bodyColor = p.tooltipBody;
+        opts.plugins.tooltip.borderColor = p.tooltipBorder;
+
+        opts.scales.x.grid.color = p.gridColor;
+        opts.scales.x.ticks.color = p.tickColor;
+
+        opts.scales.y.grid.color = ctx => (ctx.tick.value === 0 ? p.zeroLineColor : p.gridColor);
+        opts.scales.y.ticks.color = p.tickColor;
+
+        chartInstance.update("none");
+    }
+
+    /* ======================================================================
+       Preferences persistence (localStorage)
+       ====================================================================== */
+
+    function loadStoredPrefs() {
+        try {
+            const raw = localStorage.getItem(PREFS_KEY);
+            if (!raw) return null;
+            const parsed = JSON.parse(raw);
+            return parsed && typeof parsed === "object" ? parsed : null;
+        } catch {
+            return null;
+        }
+    }
+
+    function savePrefs() {
+        try {
+            const payload = {
+                selectedTickers: Array.from(state.selectedTickers),
+                category: state.category,
+                timeframe: state.timeframe,
+                streakDir: state.streakDir,
+                streakMin: state.streakMin,
+                sortKey: state.sortKey,
+                sortDir: state.sortDir
+            };
+            localStorage.setItem(PREFS_KEY, JSON.stringify(payload));
+        } catch {
+            // Ignore storage errors
+        }
+    }
+
+    function applyStoredPrefs(prefs) {
+        if (prefs) {
+            if (typeof prefs.category === "string" && CATEGORIES.includes(prefs.category)) {
+                state.category = prefs.category;
+            }
+            if (VALID_TIMEFRAMES.has(prefs.timeframe)) {
+                state.timeframe = prefs.timeframe;
+            }
+            if (VALID_STREAK_DIRS.has(prefs.streakDir)) {
+                state.streakDir = prefs.streakDir;
+            }
+            if (VALID_STREAK_MINS.has(prefs.streakMin)) {
+                state.streakMin = prefs.streakMin;
+            }
+            if (VALID_SORT_KEYS.has(prefs.sortKey)) {
+                state.sortKey = prefs.sortKey;
+            }
+            if (prefs.sortDir === "ascending" || prefs.sortDir === "descending") {
+                state.sortDir = prefs.sortDir;
+            }
+        }
+
+        if (prefs && Array.isArray(prefs.selectedTickers)) {
+            state.selectedTickers = new Set(prefs.selectedTickers.filter(t => ETF_MAP.has(t)));
+        } else {
+            const availableDefaults = DEFAULT_SELECTED.filter(t => ETF_MAP.has(t));
+            state.selectedTickers = new Set(
+                availableDefaults.length > 0 ? availableDefaults : ETF_DATA.slice(0, 5).map(e => e.ticker)
+            );
+        }
+    }
+
+    function syncFilterControlsUI() {
+        document.querySelectorAll(".tf-btn").forEach(b => {
+            const active = b.dataset.tf === state.timeframe;
+            b.classList.toggle("is-active", active);
+            b.setAttribute("aria-pressed", String(active));
+        });
+
+        document.querySelectorAll(".sdir-btn").forEach(b => {
+            const active = b.dataset.dir === state.streakDir;
+            b.classList.toggle("is-active", active);
+            b.setAttribute("aria-pressed", String(active));
+        });
+
+        document.querySelectorAll(".smin-btn").forEach(b => {
+            const active = parseInt(b.dataset.min, 10) === state.streakMin;
+            b.classList.toggle("is-active", active);
+            b.setAttribute("aria-pressed", String(active));
+        });
+
+        const table = document.getElementById("etfTable");
+        for (const header of table.tHead.rows[0].cells) {
+            if (header.dataset.sort === state.sortKey) {
+                header.setAttribute("aria-sort", state.sortDir);
+            } else {
+                header.removeAttribute("aria-sort");
+            }
+        }
+    }
+
+    /* ======================================================================
+       Formatting & helpers
+       ====================================================================== */
+
+    function formatDate(isoDate) {
+        const [y, m, d] = isoDate.split("-");
+        const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        return `${months[parseInt(m, 10) - 1]} ${parseInt(d, 10)}, ${y}`;
+    }
+
+    function getStartIndex(tf) {
+        const len = TRADING_DATES.length;
+        if (len === 0) return 0;
+        switch (tf) {
+            case "1M": return Math.max(0, len - 22);
+            case "3M": return Math.max(0, len - 63);
+            case "6M": return Math.max(0, len - 126);
+            case "YTD": {
+                const currentYearPrefix = `${TRADING_DATES[len - 1].slice(0, 4)}-`;
+                const ytdIdx = TRADING_DATES.findIndex(d => d.startsWith(currentYearPrefix));
+                return ytdIdx >= 0 ? ytdIdx : 0;
+            }
+            case "1Y":
+            default: return 0;
+        }
+    }
+
+    function formatPct(val) {
+        const sign = val > 0 ? "+" : "";
+        return `${sign}${val.toFixed(2)}%`;
+    }
+
+    function getHeatmapStyle(val, scale = 15) {
+        const intensity = Math.min(Math.abs(val) / scale, 1);
+        const alpha = (0.10 + intensity * 0.28).toFixed(2);
+        if (val > 0) {
+            return `background-color: rgba(8, 153, 129, ${alpha}); color: var(--up-text);`;
+        }
+        if (val < 0) {
+            return `background-color: rgba(242, 54, 69, ${alpha}); color: var(--down-text);`;
+        }
+        return `background-color: transparent; color: var(--text);`;
+    }
+
+    function createSparklineSVG(prices, isPositive) {
+        const width = 100;
+        const height = 26;
+        const min = Math.min(...prices);
+        const max = Math.max(...prices);
+        const range = max - min || 1;
+
+        const sampled = [];
+        for (let i = 0; i < prices.length; i += 4) sampled.push(prices[i]);
+        sampled.push(prices[prices.length - 1]);
+
+        const points = sampled.map((p, i) => {
+            const x = (i / (sampled.length - 1)) * width;
+            const y = height - ((p - min) / range) * (height - 4) - 2;
+            return `${x.toFixed(1)},${y.toFixed(1)}`;
+        }).join(" ");
+
+        const stroke = isPositive ? "var(--up)" : "var(--down)";
+        return `
+            <svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" class="sparkline-svg" aria-hidden="true">
+                <polyline fill="none" stroke="${stroke}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" points="${points}" />
+            </svg>
+        `;
+    }
+
+    function getStreakBadge(streak) {
+        if (streak > 0) {
+            return `<span class="streak-badge streak-badge--up">+${streak}d</span>`;
+        }
+        if (streak < 0) {
+            return `<span class="streak-badge streak-badge--down">${streak}d</span>`;
+        }
+        return `<span class="streak-badge">0d</span>`;
+    }
+
+    function getStatusBadgeHTML(etf, isSelected) {
+        if (isSelected) {
+            return `<span class="status-pill status-pill--active"><span class="status-pill-dot" style="background-color:${etf.color}"></span>Active</span>`;
+        }
+        return `<span class="status-pill">Hidden</span>`;
+    }
+
+    /* ======================================================================
+       Rendering
+       ====================================================================== */
+
+    function renderCategoryFilters() {
+        const container = document.getElementById("categoryFilters");
+        container.innerHTML = CATEGORIES.map(cat => {
+            const active = state.category === cat;
+            return `
+                <button type="button" data-cat="${cat}" aria-pressed="${active}" class="pill-btn${active ? " is-active" : ""}">
+                    ${cat}
+                </button>
+            `;
+        }).join("");
+
+        container.querySelectorAll(".pill-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+                state.category = btn.dataset.cat;
+                savePrefs();
+                renderCategoryFilters();
+                applyFilterAndSort();
+            });
+        });
+    }
+
+    function renderActiveChips() {
+        const container = document.getElementById("activeChips");
+        if (state.selectedTickers.size === 0) {
+            container.innerHTML = `<span class="chips-empty">No ETFs selected. Click a row in the table to add one.</span>`;
+            return;
+        }
+
+        const startIdx = getStartIndex(state.timeframe);
+        container.innerHTML = Array.from(state.selectedTickers).map(ticker => {
+            const etf = ETF_MAP.get(ticker);
+            if (!etf) return "";
+            const periodRet = ((etf.lastPrice / etf.prices[startIdx]) - 1) * 100;
+            const retCls = periodRet >= 0 ? "chip-ret--up" : "chip-ret--down";
+            return `
+                <button type="button" data-remove="${ticker}" aria-label="Remove ${ticker} from chart" class="chip-btn">
+                    <span class="chip-dot" style="background-color: ${etf.color}"></span>
+                    <span class="chip-ticker">${ticker}</span>
+                    <span class="chip-ret ${retCls}">${formatPct(periodRet)}</span>
+                    <span class="chip-remove" aria-hidden="true">&times;</span>
+                </button>
+            `;
+        }).join("");
+
+        container.querySelectorAll("[data-remove]").forEach(btn => {
+            btn.addEventListener("click", () => toggleTicker(btn.dataset.remove));
+        });
+    }
+
+    function renderChart() {
+        if (TRADING_DATES.length === 0) return;
+
+        const startIdx = getStartIndex(state.timeframe);
+        const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        const labels = TRADING_DATES.slice(startIdx).map(d => {
+            const [, m, day] = d.split("-");
+            return `${months[parseInt(m, 10) - 1]} ${parseInt(day, 10)}`;
+        });
+
+        const datasets = Array.from(state.selectedTickers)
+            .map(ticker => ETF_MAP.get(ticker))
+            .filter(Boolean)
+            .map(etf => {
+                const base = etf.prices[startIdx];
+                const data = etf.prices.slice(startIdx).map(p => Number((((p / base) - 1) * 100).toFixed(2)));
+                return {
+                    label: etf.ticker,
+                    data,
+                    borderColor: etf.color,
+                    backgroundColor: etf.color,
+                    borderWidth: 2,
+                    pointRadius: 0,
+                    pointHoverRadius: 4,
+                    tension: 0.15
+                };
+            });
+
+        renderActiveChips();
+
+        const ctx = document.getElementById("mainChart").getContext("2d");
+        if (chartInstance) {
+            chartInstance.data.labels = labels;
+            chartInstance.data.datasets = datasets;
+            chartInstance.update();
+            return;
+        }
+
+        const p = getChartPalette();
+        chartInstance = new Chart(ctx, {
+            type: "line",
+            data: { labels, datasets },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: {
+                    mode: "index",
+                    intersect: false
+                },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: p.tooltipBg,
+                        titleColor: p.tooltipTitle,
+                        bodyColor: p.tooltipBody,
+                        borderColor: p.tooltipBorder,
+                        borderWidth: 1,
+                        padding: 10,
+                        titleFont: { family: "Inter", size: 12, weight: "600" },
+                        bodyFont: { family: "JetBrains Mono", size: 12 },
+                        itemSort: (a, b) => b.raw - a.raw,
+                        callbacks: {
+                            label: c => {
+                                const val = c.parsed.y;
+                                const sign = val > 0 ? "+" : "";
+                                return ` ${c.dataset.label}: ${sign}${val.toFixed(2)}%`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { color: p.gridColor, drawBorder: false },
+                        ticks: {
+                            color: p.tickColor,
+                            font: { family: "Inter", size: 11 },
+                            maxTicksLimit: 8
+                        }
+                    },
+                    y: {
+                        position: "right",
+                        grid: {
+                            color: c => (c.tick.value === 0 ? p.zeroLineColor : p.gridColor),
+                            lineWidth: c => (c.tick.value === 0 ? 1.2 : 1)
+                        },
+                        ticks: {
+                            color: p.tickColor,
+                            font: { family: "JetBrains Mono", size: 11 },
+                            callback: val => `${val > 0 ? "+" : ""}${val}%`
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    /* ======================================================================
+       Table filtering & sorting
+       ====================================================================== */
+
+    function matchesFilters(etf) {
+        const q = state.search.trim().toLowerCase();
+        const matchCat = state.category === "All" || etf.category === state.category;
+        const matchSearch = !q || etf.ticker.toLowerCase().includes(q) || etf.name.toLowerCase().includes(q);
+        let matchStreak = true;
+        if (state.streakDir === "up") {
+            matchStreak = etf.streak >= state.streakMin;
+        } else if (state.streakDir === "down") {
+            matchStreak = etf.streak <= -state.streakMin;
+        }
+        return matchCat && matchSearch && matchStreak;
+    }
+
+    function compareETFs(a, b) {
+        const factor = state.sortDir === "ascending" ? 1 : -1;
+        const va = a[state.sortKey];
+        const vb = b[state.sortKey];
+        if (typeof va === "string") {
+            return factor * COLLATOR.compare(va, vb);
+        }
+        return factor * (va - vb);
+    }
+
+    function buildTableRows() {
+        const tbody = document.getElementById("etfTableBody");
+        tbody.innerHTML = "";
+        ROW_MAP.clear();
+
+        for (const etf of ETF_DATA) {
+            const tr = document.createElement("tr");
+            tr.dataset.ticker = etf.ticker;
+            tr.innerHTML = `
+                <td class="td-ticker">${etf.ticker}</td>
+                <td class="td-name">${etf.name}</td>
+                <td><span class="cat-badge">${etf.category}</span></td>
+                <td class="td-center" data-role="status"></td>
+                <td class="td-right td-price" data-value="${etf.lastPrice}">$${etf.lastPrice.toFixed(2)}</td>
+                <td class="td-right td-pct" data-value="${etf.ret1D}" style="${getHeatmapStyle(etf.ret1D, 3)}">${formatPct(etf.ret1D)}</td>
+                <td class="td-right td-pct" data-value="${etf.ret1M}" style="${getHeatmapStyle(etf.ret1M, 10)}">${formatPct(etf.ret1M)}</td>
+                <td class="td-right td-pct td-pct--strong" data-value="${etf.ret1Y}" style="${getHeatmapStyle(etf.ret1Y, 35)}">${formatPct(etf.ret1Y)}</td>
+                <td class="td-center" data-value="${etf.streak}">${getStreakBadge(etf.streak)}</td>
+                <td class="td-sparkline">${createSparklineSVG(etf.prices, etf.ret1Y >= 0)}</td>
+            `;
+
+            tr.addEventListener("click", () => toggleTicker(etf.ticker));
+            ROW_MAP.set(etf.ticker, tr);
+            tbody.appendChild(tr);
+        }
+    }
+
+    function updateRowSelectionStyles() {
+        for (const etf of ETF_DATA) {
+            const tr = ROW_MAP.get(etf.ticker);
+            if (!tr) continue;
+            const isSelected = state.selectedTickers.has(etf.ticker);
+            tr.classList.toggle("is-selected", isSelected);
+            const statusCell = tr.querySelector('[data-role="status"]');
+            if (statusCell) statusCell.innerHTML = getStatusBadgeHTML(etf, isSelected);
+        }
+    }
+
+    function applyFilterAndSort() {
+        const tbody = document.getElementById("etfTableBody");
+        const ordered = [...ETF_DATA].sort(compareETFs);
+        let visibleCount = 0;
+
+        for (const etf of ordered) {
+            const tr = ROW_MAP.get(etf.ticker);
+            if (!tr) continue;
+            const visible = matchesFilters(etf);
+            tr.hidden = !visible;
+            if (visible) visibleCount++;
+            if (typeof tbody.moveBefore === "function") {
+                tbody.moveBefore(tr, null);
+            } else {
+                tbody.appendChild(tr);
+            }
+        }
+
+        updateRowSelectionStyles();
+        document.getElementById("emptyState").hidden = visibleCount > 0;
+        document.getElementById("tableCount").textContent = `Showing ${visibleCount} ETF${visibleCount === 1 ? "" : "s"}`;
+        document.getElementById("streakCountBadge").textContent = `${visibleCount} ${visibleCount === 1 ? "match" : "matches"}`;
+    }
+
+    function sortByHeaderButton(button) {
+        const table = document.getElementById("etfTable");
+        const th = button.closest("th");
+        if (!th) return;
+
+        const key = th.dataset.sort;
+        const currentSort = th.getAttribute("aria-sort");
+        let nextDir;
+        if (currentSort === "ascending") {
+            nextDir = "descending";
+        } else if (currentSort === "descending") {
+            nextDir = "ascending";
+        } else {
+            nextDir = th.dataset.type === "string" ? "ascending" : "descending";
+        }
+
+        for (const header of table.tHead.rows[0].cells) {
+            header.removeAttribute("aria-sort");
+        }
+        th.setAttribute("aria-sort", nextDir);
+
+        state.sortKey = key;
+        state.sortDir = nextDir;
+        savePrefs();
+        applyFilterAndSort();
+
+        document.getElementById("sortStatus").textContent = `Sorted by ${button.textContent.trim()}, ${nextDir}`;
+    }
+
+    function toggleTicker(ticker) {
+        if (state.selectedTickers.has(ticker)) {
+            state.selectedTickers.delete(ticker);
+        } else {
+            state.selectedTickers.add(ticker);
+        }
+        savePrefs();
+        renderChart();
+        updateRowSelectionStyles();
+    }
+
+    /* ======================================================================
+       Events & Initialization
+       ====================================================================== */
+
+    function initEvents() {
+        // Theme switcher (auto / light / dark)
+        document.querySelectorAll(".theme-btn").forEach(btn => {
+            btn.addEventListener("click", () => applyTheme(btn.dataset.theme));
+        });
+
+        DARK_MQL.addEventListener("change", () => {
+            updateThemeButtons();
+            if (state.theme === "auto") syncChartTheme();
+        });
+
+        window.addEventListener("storage", e => {
+            if (e.key === THEME_KEY) {
+                applyTheme(getStoredTheme(), { persist: false });
+            } else if (e.key === PREFS_KEY && ETF_DATA.length > 0) {
+                applyStoredPrefs(loadStoredPrefs());
+                syncFilterControlsUI();
+                renderCategoryFilters();
+                applyFilterAndSort();
+                renderChart();
+            }
+        });
+
+        // Timeframe selector
+        document.querySelectorAll(".tf-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+                state.timeframe = btn.dataset.tf;
+                syncFilterControlsUI();
+                savePrefs();
+                renderChart();
+            });
+        });
+
+        // Search input
+        document.getElementById("searchInput").addEventListener("input", e => {
+            state.search = e.target.value;
+            applyFilterAndSort();
+        });
+
+        // Streak direction
+        document.querySelectorAll(".sdir-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+                state.streakDir = btn.dataset.dir;
+                syncFilterControlsUI();
+                savePrefs();
+                applyFilterAndSort();
+            });
+        });
+
+        // Streak min days
+        document.querySelectorAll(".smin-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+                state.streakMin = parseInt(btn.dataset.min, 10);
+                syncFilterControlsUI();
+                savePrefs();
+                applyFilterAndSort();
+            });
+        });
+
+        // Plot filtered
+        document.getElementById("btnPlotFiltered").addEventListener("click", () => {
+            const filtered = [...ETF_DATA].filter(matchesFilters).sort(compareETFs);
+            state.selectedTickers = new Set(filtered.slice(0, 12).map(e => e.ticker));
+            savePrefs();
+            renderChart();
+            updateRowSelectionStyles();
+        });
+
+        // Top 5 / Bottom 5 / Clear
+        document.getElementById("btnTop5").addEventListener("click", () => {
+            const startIdx = getStartIndex(state.timeframe);
+            const sorted = [...ETF_DATA].sort((a, b) => ((b.lastPrice / b.prices[startIdx]) - 1) - ((a.lastPrice / a.prices[startIdx]) - 1));
+            state.selectedTickers = new Set(sorted.slice(0, 5).map(e => e.ticker));
+            savePrefs();
+            renderChart();
+            updateRowSelectionStyles();
+        });
+
+        document.getElementById("btnBottom5").addEventListener("click", () => {
+            const startIdx = getStartIndex(state.timeframe);
+            const sorted = [...ETF_DATA].sort((a, b) => ((a.lastPrice / a.prices[startIdx]) - 1) - ((b.lastPrice / b.prices[startIdx]) - 1));
+            state.selectedTickers = new Set(sorted.slice(0, 5).map(e => e.ticker));
+            savePrefs();
+            renderChart();
+            updateRowSelectionStyles();
+        });
+
+        document.getElementById("btnClear").addEventListener("click", () => {
+            state.selectedTickers.clear();
+            savePrefs();
+            renderChart();
+            updateRowSelectionStyles();
+        });
+
+        // Sortable table (Invoker Commands + click fallback)
+        const table = document.getElementById("etfTable");
+        table.addEventListener("command", event => {
+            if (event.command === "--sort" && event.source) {
+                sortByHeaderButton(event.source);
+            }
+        });
+        if (!("commandForElement" in HTMLButtonElement.prototype)) {
+            for (const button of table.tHead.querySelectorAll('button[command="--sort"]')) {
+                button.addEventListener("click", () => sortByHeaderButton(button));
+            }
+        }
+    }
+
+    async function loadData() {
+        const metaEl = document.getElementById("dataMeta");
+        const errorBanner = document.getElementById("errorBanner");
+
+        try {
+            const res = await fetch("./data.json", { cache: "no-cache" });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const payload = await res.json();
+
+            CATEGORIES = payload.categories || ["All"];
+            TRADING_DATES = payload.dates || [];
+            ETF_DATA = (payload.etfs || []).map((etf, idx) => ({
+                ...etf,
+                color: LINE_COLORS[idx % LINE_COLORS.length]
+            }));
+
+            ETF_MAP.clear();
+            for (const etf of ETF_DATA) ETF_MAP.set(etf.ticker, etf);
+
+            applyStoredPrefs(loadStoredPrefs());
+            syncFilterControlsUI();
+
+            const lastDateLabel = payload.last_trading_date ? formatDate(payload.last_trading_date) : "—";
+            const sessions = payload.sessions || TRADING_DATES.length;
+            metaEl.innerHTML = `
+                <span class="status-dot status-dot--ok"></span>
+                Last close: ${lastDateLabel} · ${sessions} sessions · Real data (Yahoo Finance)
+            `;
+
+            renderCategoryFilters();
+            buildTableRows();
+            applyFilterAndSort();
+            renderChart();
+        } catch (err) {
+            console.error("Error loading data.json:", err);
+            metaEl.innerHTML = `
+                <span class="status-dot status-dot--error"></span>
+                Failed to load data.json
+            `;
+            errorBanner.hidden = false;
+            errorBanner.innerHTML = `
+                Could not load <code>data.json</code> (${err.message}).
+                If you opened <code>index.html</code> directly as a local file, serve the folder with
+                <code>python3 -m http.server 8000</code> and open <code>http://localhost:8000</code>.
+            `;
+        }
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+        applyTheme(getStoredTheme(), { persist: false });
+        initEvents();
+        loadData();
+    });
+})();

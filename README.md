@@ -1,1 +1,96 @@
 # etf-dash
+
+[![Update ETF Data & Deploy Pages](https://github.com/hector6872/etf-dash/actions/workflows/update.yml/badge.svg?branch=main)](https://github.com/hector6872/etf-dash/actions/workflows/update.yml)
+[![Last Data Update](https://img.shields.io/github/last-commit/hector6872/etf-dash/main?path=data.json&label=data%20updated&color=089981)](https://github.com/hector6872/etf-dash/commits/main/data.json)
+[![Live Dashboard](https://img.shields.io/badge/dashboard-live-2962ff)](https://hector6872.github.io/etf-dash/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
+
+Interactive vanilla HTML, CSS, and JavaScript dashboard (with **Auto / Light / Dark** theme) to compare the daily performance of 29 US ETFs (the 11 S&P 500 sectors + thematic niches), automatically updated every trading day via GitHub Actions and hosted for free on GitHub Pages.
+
+## Features
+
+- **Auto / Light / Dark theme** built with `color-scheme` and `light-dark()`, persisted in `localStorage`, synced across tabs, and reflected live in the Chart.js canvas.
+- **Persistent selections** stored in `localStorage` (active ETFs, category, timeframe, streak filters, and table sort order).
+- **Normalized interactive chart (Base 0%)** powered by Chart.js with `1M`, `3M`, `6M`, `YTD`, and `1Y` timeframes, plus quick actions (`Top 5 Best`, `Top 5 Worst`, `Clear`, `Plot filtered`).
+- **Trend / streak filter** to surface ETFs with `≥ 2`, `3`, `4`, or `5` consecutive rising or falling sessions.
+- **Sortable Heatmap table** showing `1D %`, `1M %`, `1Y %` returns, current streak, and 12-month inline SVG sparklines.
+- **Automated daily updates & deployment** Monday–Friday after US market close (`22:30 UTC`) using `yfinance` and `actions/deploy-pages`.
+
+## Project Structure
+
+- `index.html`: Semantic markup, FOUC-prevention theme script, and layout.
+- `styles.css`: Vanilla CSS with `light-dark()` tokens, responsive layout, custom scrollbars, and sortable header indicators.
+- `app.js`: Vanilla JS state management, `localStorage` persistence, Chart.js rendering, filtering, sorting, and SVG sparklines.
+- `update_data.py`: Python script that fetches adjusted daily closing prices for the last 12 months (~252 sessions) and writes `data.json`.
+- `data.json`: Generated dataset with trading dates, prices, returns, and streaks.
+- `requirements.txt`: Python dependencies (`yfinance`, `pandas`).
+- `.github/workflows/update.yml`: GitHub Actions workflow (`main` only) that updates `data.json` on schedule/manual runs and deploys the static site to GitHub Pages.
+
+## Tracked ETFs (29)
+
+| Category | Tickers |
+| --- | --- |
+| **11 Sectors** | `XLK`, `XLF`, `XLV`, `XLY`, `XLP`, `XLI`, `XLE`, `XLB`, `XLU`, `XLRE`, `XLC` |
+| **Tech & Future** | `SMH`, `HACK`, `AIQ`, `QTUM`, `IGV`, `BITQ` |
+| **Defense & Space** | `ITA`, `UFO`, `JETS` |
+| **Energy & Materials** | `URA`, `XOP`, `TAN`, `REMX`, `GLD`, `SLV` |
+| **Health & Consumer** | `XBI`, `XRT`, `KRE` |
+
+## Customization
+
+- **Add or remove ETFs / categories:** Edit `CATEGORIES` and `ETF_DEFINITIONS` in `update_data.py`, then re-run `python update_data.py` to regenerate `data.json`.
+- **Change default charted ETFs:** Update `DEFAULT_SELECTED` in `app.js` (used on first visit when no `localStorage` preference exists).
+
+## Data Format (`data.json`)
+
+```json
+{
+  "updated_at": "2026-12-20T23:14:26Z",
+  "last_trading_date": "2026-12-18",
+  "sessions": 252,
+  "categories": ["All", "11 Sectors", "..."],
+  "dates": ["2025-12-19", "..."],
+  "etfs": [
+    {
+      "ticker": "XLK",
+      "name": "Technology (SPDR)",
+      "category": "11 Sectors",
+      "prices": [218.0, "..."],
+      "lastPrice": 270.12,
+      "ret1D": 0.85,
+      "ret1M": 3.42,
+      "ret1Y": 23.91,
+      "streak": 3
+    }
+  ]
+}
+```
+
+## Browser Persistence (`localStorage`)
+
+- `color-scheme`: Stores `"light"` or `"dark"`; removed when set to `Auto` (follows OS preference).
+- `etf-dash:prefs:v1`: Stores JSON with `selectedTickers`, `category`, `timeframe`, `streakDir`, `streakMin`, `sortKey`, and `sortDir`.
+
+## Local Development
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python update_data.py
+
+# Serve the static site locally
+python3 -m http.server 8000
+```
+
+Open `http://localhost:8000` in your browser.
+
+## Deploy to GitHub Pages
+
+1. Push the repository to the `main` branch on GitHub (and make sure `main` is the repository's default branch).
+2. Go to **Settings → Pages** and set **Source** to **GitHub Actions**.
+3. Every push to `main` deploys the static site (`index.html`, `styles.css`, `app.js`, `data.json`, `.nojekyll`), and every Monday–Friday at `22:30 UTC` the workflow refreshes `data.json` and redeploys automatically. You can also trigger **Update ETF Data & Deploy Pages** manually from the **Actions** tab.
+
+## License
+
+This project is licensed under the MIT License — see the [LICENSE](./LICENSE) file for details.
