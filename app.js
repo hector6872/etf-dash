@@ -983,7 +983,7 @@
                     : "No ETFs match your search or selected filters.";
         }
         emptyStateEl.hidden = visibleCount > 0;
-        document.getElementById("tableCount").textContent = `Showing ${visibleCount} ETF${visibleCount === 1 ? "" : "s"}`;
+        document.getElementById("tableCount").textContent = `Showing ${visibleCount} ticker${visibleCount === 1 ? "" : "s"}`;
     }
 
     function sortByHeaderButton(button) {
