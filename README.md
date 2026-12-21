@@ -7,6 +7,17 @@
 
 Interactive vanilla HTML, CSS, and JavaScript dashboard (with **Auto / Light / Dark** theme) to compare the daily performance of **69 ETFs** (**35 US** + **34 European UCITS ETFs & Physical ETCs** across major indices, the 11 S&P 500 sectors, and thematic niches), automatically updated every trading day via GitHub Actions and hosted for free on GitHub Pages.
 
+## Screenshots
+
+<p align="center">
+  <img src="./docs/v1.0.0-chart.jpg" alt="Interactive normalized return chart — v1.0.0 with simulated data" width="49%" />
+  <img src="./docs/v1.0.0-table.jpg" alt="Sortable ETF heatmap table — v1.0.0 with simulated data" width="49%" />
+</p>
+
+<p align="center">
+  <em>v1.0.0 — Screenshots shown with fake / simulated demo data for illustration purposes.</em>
+</p>
+
 ## Features
 
 - **Auto / Light / Dark theme** built with `color-scheme` and `light-dark()`, persisted in `localStorage`, synced across tabs, and reflected live in the Chart.js canvas.
