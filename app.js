@@ -6,7 +6,7 @@
     const VALID_TIMEFRAMES = new Set(["1M", "3M", "6M", "YTD", "1Y"]);
     const VALID_STREAK_DIRS = new Set(["all", "up", "down"]);
     const VALID_STREAK_MINS = new Set([2, 3, 4, 5]);
-    const VALID_SORT_KEYS = new Set(["ticker", "name", "category", "lastPrice", "ret1D", "ret1M", "ret1Y", "streak"]);
+    const VALID_SORT_KEYS = new Set(["ticker", "name", "category", "lastPrice", "ret1D", "ret1M", "ret3M", "ret6M", "ret1Y", "streak"]);
     const DARK_MQL = window.matchMedia("(prefers-color-scheme: dark)");
 
     const LINE_COLORS = [
@@ -372,13 +372,6 @@
             return `<span class="streak-badge streak-badge--down">${streak}d</span>`;
         }
         return `<span class="streak-badge">0d</span>`;
-    }
-
-    function getStatusBadgeHTML(etf, isSelected) {
-        if (isSelected) {
-            return `<span class="status-pill status-pill--active"><span class="status-pill-dot" style="background-color:${etf.color}"></span>Active</span>`;
-        }
-        return `<span class="status-pill">Hidden</span>`;
     }
 
     /* ======================================================================
@@ -793,10 +786,11 @@
                 <td class="td-ticker">${etf.ticker}</td>
                 <td class="td-name">${etf.name}</td>
                 <td><span class="cat-badge">${etf.category}</span></td>
-                <td class="td-center" data-role="status"></td>
                 <td class="td-right td-price" data-value="${etf.lastPrice}">$${etf.lastPrice.toFixed(2)}</td>
                 <td class="td-right td-pct" data-value="${etf.ret1D}" style="${getHeatmapStyle(etf.ret1D, 3)}">${formatPct(etf.ret1D)}</td>
                 <td class="td-right td-pct" data-value="${etf.ret1M}" style="${getHeatmapStyle(etf.ret1M, 10)}">${formatPct(etf.ret1M)}</td>
+                <td class="td-right td-pct" data-value="${etf.ret3M}" style="${getHeatmapStyle(etf.ret3M, 18)}">${formatPct(etf.ret3M)}</td>
+                <td class="td-right td-pct" data-value="${etf.ret6M}" style="${getHeatmapStyle(etf.ret6M, 25)}">${formatPct(etf.ret6M)}</td>
                 <td class="td-right td-pct td-pct--strong" data-value="${etf.ret1Y}" style="${getHeatmapStyle(etf.ret1Y, 35)}">${formatPct(etf.ret1Y)}</td>
                 <td class="td-center" data-value="${etf.streak}">${getStreakBadge(etf.streak)}</td>
                 <td class="td-sparkline">${createSparklineSVG(etf.prices, etf.ret1Y >= 0)}</td>
@@ -814,8 +808,6 @@
             if (!tr) continue;
             const isSelected = state.selectedTickers.has(etf.ticker);
             tr.classList.toggle("is-selected", isSelected);
-            const statusCell = tr.querySelector('[data-role="status"]');
-            if (statusCell) statusCell.innerHTML = getStatusBadgeHTML(etf, isSelected);
         }
     }
 
@@ -1031,10 +1023,24 @@
 
             CATEGORIES = payload.categories || ["All"];
             TRADING_DATES = payload.dates || [];
-            ETF_DATA = (payload.etfs || []).map((etf, idx) => ({
-                ...etf,
-                color: LINE_COLORS[idx % LINE_COLORS.length]
-            }));
+            const idx3M = getStartIndex("3M");
+            const idx6M = getStartIndex("6M");
+            ETF_DATA = (payload.etfs || []).map((etf, idx) => {
+                const prices = etf.prices || [];
+                const last = etf.lastPrice;
+                const ret3M = typeof etf.ret3M === "number"
+                    ? etf.ret3M
+                    : (prices[idx3M] ? Number((((last / prices[idx3M]) - 1) * 100).toFixed(2)) : 0);
+                const ret6M = typeof etf.ret6M === "number"
+                    ? etf.ret6M
+                    : (prices[idx6M] ? Number((((last / prices[idx6M]) - 1) * 100).toFixed(2)) : 0);
+                return {
+                    ...etf,
+                    ret3M,
+                    ret6M,
+                    color: LINE_COLORS[idx % LINE_COLORS.length]
+                };
+            });
 
             ETF_MAP.clear();
             for (const etf of ETF_DATA) ETF_MAP.set(etf.ticker, etf);

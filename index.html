@@ -105,8 +105,8 @@
                     <div class="chart-actions">
                         <button type="button" id="btnTop5" class="btn btn--up">Top 5 Best</button>
                         <button type="button" id="btnBottom5" class="btn btn--down">Top 5 Worst</button>
-                        <button type="button" id="btnSelectAll" class="btn">Select All</button>
-                        <button type="button" id="btnClear" class="btn">Clear</button>
+                        <button type="button" id="btnSelectAll" class="btn">All</button>
+                        <button type="button" id="btnClear" class="btn">None</button>
                     </div>
 
                     <!-- Quick search -->
@@ -176,7 +176,6 @@
                                     Category <span class="sort-indicator" aria-hidden="true"></span>
                                 </button>
                             </th>
-                            <th scope="col" class="th-center">Status</th>
                             <th scope="col" data-sort="lastPrice" data-type="number" data-align="right">
                                 <button type="button" class="sort-btn" commandfor="etfTable" command="--sort" aria-description="Sortable">
                                     Last ($) <span class="sort-indicator" aria-hidden="true"></span>
@@ -190,6 +189,16 @@
                             <th scope="col" data-sort="ret1M" data-type="number" data-align="right">
                                 <button type="button" class="sort-btn" commandfor="etfTable" command="--sort" aria-description="Sortable">
                                     1M % <span class="sort-indicator" aria-hidden="true"></span>
+                                </button>
+                            </th>
+                            <th scope="col" data-sort="ret3M" data-type="number" data-align="right">
+                                <button type="button" class="sort-btn" commandfor="etfTable" command="--sort" aria-description="Sortable">
+                                    3M % <span class="sort-indicator" aria-hidden="true"></span>
+                                </button>
+                            </th>
+                            <th scope="col" data-sort="ret6M" data-type="number" data-align="right">
+                                <button type="button" class="sort-btn" commandfor="etfTable" command="--sort" aria-description="Sortable">
+                                    6M % <span class="sort-indicator" aria-hidden="true"></span>
                                 </button>
                             </th>
                             <th scope="col" data-sort="ret1Y" data-type="number" data-align="right" aria-sort="descending">
