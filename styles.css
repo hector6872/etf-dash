@@ -641,11 +641,20 @@ input:focus-visible,
     color: var(--text-strong);
     font-size: 0.75rem;
     font-weight: 500;
-    transition: border-color 150ms ease;
+    transition: border-color 150ms ease, opacity 150ms ease, box-shadow 150ms ease;
 }
 
 .chip-btn:hover {
     border-color: var(--muted);
+}
+
+.chip-btn.is-highlighted {
+    border-color: var(--chip-color, var(--accent));
+    box-shadow: 0 0 0 1px var(--chip-color, var(--accent));
+}
+
+.chip-btn.is-dimmed {
+    opacity: 0.45;
 }
 
 .chip-dot {

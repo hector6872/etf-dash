@@ -32,6 +32,7 @@
         streakDir: "all", // 'all' | 'up' | 'down'
         streakMin: 2,
         selectedTickers: new Set(),
+        highlightedTicker: null,
         sortKey: "ret1Y",
         sortDir: "descending" // 'ascending' | 'descending'
     };
@@ -93,17 +94,67 @@
         });
     }
 
+    function hexWithAlpha(hex, alpha) {
+        const clean = hex.replace("#", "");
+        const num = parseInt(clean, 16);
+        const r = (num >> 16) & 255;
+        const g = (num >> 8) & 255;
+        const b = num & 255;
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
     function getChartPalette() {
         const isDark = getEffectiveScheme() === "dark";
         return {
             tooltipBg: isDark ? "#131722" : "#ffffff",
             tooltipTitle: isDark ? "#ffffff" : "#0f172a",
             tooltipBody: isDark ? "#d1d4dc" : "#1e293b",
+            tooltipMuted: isDark ? "rgba(209, 212, 220, 0.38)" : "rgba(30, 41, 59, 0.38)",
             tooltipBorder: isDark ? "#2a2e39" : "#dce1eb",
             gridColor: isDark ? "rgba(42, 46, 57, 0.35)" : "rgba(148, 163, 184, 0.25)",
             zeroLineColor: isDark ? "rgba(255, 255, 255, 0.35)" : "rgba(15, 23, 42, 0.35)",
             tickColor: isDark ? "#787b86" : "#64748b"
         };
+    }
+
+    function applyDatasetHighlight(dataset, baseColor) {
+        const active = state.highlightedTicker;
+        const isDark = getEffectiveScheme() === "dark";
+        if (!active) {
+            dataset.borderColor = baseColor;
+            dataset.backgroundColor = baseColor;
+            dataset.borderWidth = 2;
+            dataset.pointHoverRadius = 4;
+            dataset.order = 0;
+        } else if (dataset.label === active) {
+            dataset.borderColor = baseColor;
+            dataset.backgroundColor = baseColor;
+            dataset.borderWidth = 3.2;
+            dataset.pointHoverRadius = 5.5;
+            dataset.order = -1;
+        } else {
+            const dim = hexWithAlpha(baseColor, isDark ? 0.22 : 0.25);
+            dataset.borderColor = dim;
+            dataset.backgroundColor = dim;
+            dataset.borderWidth = 1.5;
+            dataset.pointHoverRadius = 3;
+            dataset.order = 0;
+        }
+    }
+
+    function setHighlightedTicker(ticker) {
+        const next = ticker && state.selectedTickers.has(ticker) ? ticker : null;
+        if (state.highlightedTicker === next) return;
+        state.highlightedTicker = next;
+
+        if (chartInstance) {
+            for (const ds of chartInstance.data.datasets) {
+                const etf = ETF_MAP.get(ds.label);
+                if (etf) applyDatasetHighlight(ds, etf.color);
+            }
+            chartInstance.update("none");
+        }
+        renderActiveChips();
     }
 
     function syncChartTheme() {
@@ -121,6 +172,13 @@
 
         opts.scales.y.grid.color = ctx => (ctx.tick.value === 0 ? p.zeroLineColor : p.gridColor);
         opts.scales.y.ticks.color = p.tickColor;
+
+        if (state.highlightedTicker) {
+            for (const ds of chartInstance.data.datasets) {
+                const etf = ETF_MAP.get(ds.label);
+                if (etf) applyDatasetHighlight(ds, etf.color);
+            }
+        }
 
         chartInstance.update("none");
     }
@@ -342,8 +400,11 @@
             if (!etf) return "";
             const periodRet = ((etf.lastPrice / etf.prices[startIdx]) - 1) * 100;
             const retCls = periodRet >= 0 ? "chip-ret--up" : "chip-ret--down";
+            const hlCls = state.highlightedTicker
+                ? (state.highlightedTicker === ticker ? " is-highlighted" : " is-dimmed")
+                : "";
             return `
-                <button type="button" data-remove="${ticker}" aria-label="Remove ${ticker} from chart" class="chip-btn">
+                <button type="button" data-remove="${ticker}" aria-label="Remove ${ticker} from chart" class="chip-btn${hlCls}" style="--chip-color: ${etf.color}">
                     <span class="chip-dot" style="background-color: ${etf.color}"></span>
                     <span class="chip-ticker">${ticker}</span>
                     <span class="chip-ret ${retCls}">${formatPct(periodRet)}</span>
@@ -357,8 +418,22 @@
         });
     }
 
+    function findNearestChartTicker(event, chart) {
+        if (event.x == null || event.y == null) return null;
+        const nearest = chart.getElementsAtEventForMode(event, "nearest", { intersect: false }, true);
+        if (!nearest.length) return null;
+        const hit = nearest[0];
+        const dist = Math.hypot(event.x - hit.element.x, event.y - hit.element.y);
+        if (dist > 18) return null;
+        return chart.data.datasets[hit.datasetIndex]?.label ?? null;
+    }
+
     function renderChart() {
         if (TRADING_DATES.length === 0) return;
+
+        if (state.highlightedTicker && !state.selectedTickers.has(state.highlightedTicker)) {
+            state.highlightedTicker = null;
+        }
 
         const startIdx = getStartIndex(state.timeframe);
         const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -373,7 +448,7 @@
             .map(etf => {
                 const base = etf.prices[startIdx];
                 const data = etf.prices.slice(startIdx).map(p => Number((((p / base) - 1) * 100).toFixed(2)));
-                return {
+                const ds = {
                     label: etf.ticker,
                     data,
                     borderColor: etf.color,
@@ -381,8 +456,11 @@
                     borderWidth: 2,
                     pointRadius: 0,
                     pointHoverRadius: 4,
-                    tension: 0.15
+                    tension: 0.15,
+                    order: 0
                 };
+                applyDatasetHighlight(ds, etf.color);
+                return ds;
             });
 
         renderActiveChips();
@@ -406,6 +484,18 @@
                     mode: "index",
                     intersect: false
                 },
+                onHover: (event, _elements, chart) => {
+                    const hit = findNearestChartTicker(event, chart);
+                    chart.canvas.style.cursor = hit ? "pointer" : "";
+                },
+                onClick: (event, _elements, chart) => {
+                    const hit = findNearestChartTicker(event, chart);
+                    if (hit) {
+                        setHighlightedTicker(state.highlightedTicker === hit ? null : hit);
+                    } else if (state.highlightedTicker) {
+                        setHighlightedTicker(null);
+                    }
+                },
                 plugins: {
                     legend: { display: false },
                     tooltip: {
@@ -422,7 +512,34 @@
                             label: c => {
                                 const val = c.parsed.y;
                                 const sign = val > 0 ? "+" : "";
-                                return ` ${c.dataset.label}: ${sign}${val.toFixed(2)}%`;
+                                const prefix = state.highlightedTicker
+                                    ? (c.dataset.label === state.highlightedTicker ? "▸ " : "  ")
+                                    : " ";
+                                return `${prefix}${c.dataset.label}: ${sign}${val.toFixed(2)}%`;
+                            },
+                            labelTextColor: c => {
+                                const pal = getChartPalette();
+                                if (!state.highlightedTicker) return pal.tooltipBody;
+                                return c.dataset.label === state.highlightedTicker
+                                    ? pal.tooltipTitle
+                                    : pal.tooltipMuted;
+                            },
+                            labelColor: c => {
+                                const etf = ETF_MAP.get(c.dataset.label);
+                                const baseColor = etf ? etf.color : c.dataset.borderColor;
+                                if (!state.highlightedTicker || c.dataset.label === state.highlightedTicker) {
+                                    return {
+                                        borderColor: baseColor,
+                                        backgroundColor: baseColor,
+                                        borderWidth: state.highlightedTicker ? 2 : 1
+                                    };
+                                }
+                                const dim = hexWithAlpha(baseColor, 0.28);
+                                return {
+                                    borderColor: dim,
+                                    backgroundColor: dim,
+                                    borderWidth: 1
+                                };
                             }
                         }
                     }
@@ -682,6 +799,13 @@
             savePrefs();
             renderChart();
             updateRowSelectionStyles();
+        });
+
+        // Clear line highlight on Escape
+        window.addEventListener("keydown", e => {
+            if (e.key === "Escape" && state.highlightedTicker) {
+                setHighlightedTicker(null);
+            }
         });
 
         // Sortable table (Invoker Commands + click fallback)
