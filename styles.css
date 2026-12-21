@@ -1144,6 +1144,48 @@ th[aria-sort="descending"] .sort-indicator::after {
     color: var(--text-strong);
 }
 
+.ticker-cell {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.ticker-ext-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.35rem;
+    height: 1.35rem;
+    border-radius: 0.3rem;
+    color: var(--muted);
+    opacity: 0.45;
+    text-decoration: none;
+    transition: opacity 150ms ease, color 150ms ease, background-color 150ms ease;
+}
+
+.etf-table tbody tr:hover .ticker-ext-link,
+.ticker-ext-link:hover,
+.ticker-ext-link:focus-visible {
+    opacity: 1;
+}
+
+.ticker-ext-link:hover,
+.ticker-ext-link:focus-visible {
+    color: var(--accent);
+    background: light-dark(rgba(37, 99, 235, 0.10), rgba(59, 130, 246, 0.16));
+}
+
+.ticker-ext-link .ext-icon {
+    width: 0.85rem;
+    height: 0.85rem;
+}
+
+@media (hover: none) {
+    .ticker-ext-link {
+        opacity: 0.8;
+    }
+}
+
 .td-name {
     color: var(--text);
 }

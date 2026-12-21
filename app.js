@@ -845,7 +845,10 @@
             : state.category === FAVORITES_CATEGORY
                 ? state.favorites.has(etf.ticker)
                 : etf.category === state.category;
-        const matchSearch = !q || etf.ticker.toLowerCase().includes(q) || etf.name.toLowerCase().includes(q);
+        const matchSearch = !q
+            || etf.ticker.toLowerCase().includes(q)
+            || etf.name.toLowerCase().includes(q)
+            || (etf.isin && etf.isin.toLowerCase().includes(q));
         let matchStreak = true;
         if (state.streakDir === "up") {
             matchStreak = etf.streak >= state.streakMin;
@@ -865,6 +868,19 @@
         return factor * (va - vb);
     }
 
+    function getExternalInfo(etf) {
+        if ((etf.market || "US") === "EU") {
+            const url = etf.isin
+                ? `https://www.justetf.com/en/etf-profile.html?isin=${encodeURIComponent(etf.isin)}`
+                : `https://www.justetf.com/en/find-etf.html?query=${encodeURIComponent(etf.ticker)}`;
+            return { url, provider: "justETF" };
+        }
+        return {
+            url: `https://finance.yahoo.com/quote/${encodeURIComponent(etf.ticker)}/`,
+            provider: "Yahoo Finance",
+        };
+    }
+
     function buildTableRows() {
         const tbody = document.getElementById("etfTableBody");
         tbody.innerHTML = "";
@@ -874,6 +890,9 @@
             const tr = document.createElement("tr");
             tr.dataset.ticker = etf.ticker;
             const isFav = state.favorites.has(etf.ticker);
+            const ext = getExternalInfo(etf);
+            const isinTitle = etf.isin ? `ISIN: ${etf.isin}` : "";
+            const extTitle = `Open on ${ext.provider}${etf.isin ? ` · ISIN: ${etf.isin}` : ""}`;
             tr.innerHTML = `
                 <td class="td-fav">
                     <button
@@ -889,7 +908,23 @@
                         </svg>
                     </button>
                 </td>
-                <td class="td-ticker">${etf.ticker}</td>
+                <td class="td-ticker">
+                    <div class="ticker-cell">
+                        <span class="ticker-code"${isinTitle ? ` title="${isinTitle}"` : ""}>${etf.ticker}</span>
+                        <a
+                            class="ticker-ext-link"
+                            href="${ext.url}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label="Open ${etf.ticker} on ${ext.provider} (opens in new tab)"
+                            title="${extTitle}"
+                        >
+                            <svg class="ext-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 17L17 7M9 7h8v8"/>
+                            </svg>
+                        </a>
+                    </div>
+                </td>
                 <td class="td-name">${etf.name}</td>
                 <td><span class="cat-badge">${etf.category}</span></td>
                 <td class="td-right td-price" data-value="${etf.lastPrice}">${formatPrice(etf.lastPrice, etf.currency)}</td>
@@ -908,6 +943,11 @@
             favBtn.addEventListener("click", e => {
                 e.stopPropagation();
                 toggleFavorite(etf.ticker);
+            });
+
+            const extLink = tr.querySelector(".ticker-ext-link");
+            extLink.addEventListener("click", e => {
+                e.stopPropagation();
             });
 
             tr.addEventListener("click", () => toggleTicker(etf.ticker));
