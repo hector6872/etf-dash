@@ -17,7 +17,6 @@
         "#66bb6a", "#29b6f6", "#ef5350", "#8d6e63", "#7e57c2"
     ];
 
-    const DEFAULT_SELECTED = ["SMH", "XLK", "XLE", "URA", "GLD"];
     const COLLATOR = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
 
     let CATEGORIES = ["All"];
@@ -268,9 +267,9 @@
         if (prefs && Array.isArray(prefs.selectedTickers)) {
             state.selectedTickers = new Set(prefs.selectedTickers.filter(t => ETF_MAP.has(t)));
         } else {
-            const availableDefaults = DEFAULT_SELECTED.filter(t => ETF_MAP.has(t));
+            const topDefaults = getTopTickers("best", 5);
             state.selectedTickers = new Set(
-                availableDefaults.length > 0 ? availableDefaults : ETF_DATA.slice(0, 5).map(e => e.ticker)
+                topDefaults.length > 0 ? topDefaults : ETF_DATA.slice(0, 5).map(e => e.ticker)
             );
         }
 
@@ -837,6 +836,21 @@
         return state.market === "ALL" || (etf.market || "US") === state.market;
     }
 
+    function getPeriodReturn(etf, startIdx) {
+        const startPrice = etf.prices?.[startIdx];
+        return startPrice ? (etf.lastPrice / startPrice) - 1 : null;
+    }
+
+    function getTopTickers(direction = "best", count = 5) {
+        const startIdx = getStartIndex(state.timeframe);
+        const pool = ETF_DATA.filter(etf => matchesMarket(etf) && getPeriodReturn(etf, startIdx) !== null);
+        const sorted = [...pool].sort((a, b) => {
+            const diff = getPeriodReturn(b, startIdx) - getPeriodReturn(a, startIdx);
+            return direction === "worst" ? -diff : diff;
+        });
+        return sorted.slice(0, count).map(e => e.ticker);
+    }
+
     function matchesFilters(etf) {
         if (!matchesMarket(etf)) return false;
         const q = state.search.trim().toLowerCase();
@@ -1164,20 +1178,14 @@
 
         // Top 5 / Bottom 5 / Clear
         document.getElementById("btnTop5").addEventListener("click", () => {
-            const startIdx = getStartIndex(state.timeframe);
-            const pool = ETF_DATA.filter(matchesMarket);
-            const sorted = [...pool].sort((a, b) => ((b.lastPrice / b.prices[startIdx]) - 1) - ((a.lastPrice / a.prices[startIdx]) - 1));
-            state.selectedTickers = new Set(sorted.slice(0, 5).map(e => e.ticker));
+            state.selectedTickers = new Set(getTopTickers("best", 5));
             savePrefs();
             renderChart();
             updateRowSelectionStyles();
         });
 
         document.getElementById("btnBottom5").addEventListener("click", () => {
-            const startIdx = getStartIndex(state.timeframe);
-            const pool = ETF_DATA.filter(matchesMarket);
-            const sorted = [...pool].sort((a, b) => ((a.lastPrice / a.prices[startIdx]) - 1) - ((b.lastPrice / b.prices[startIdx]) - 1));
-            state.selectedTickers = new Set(sorted.slice(0, 5).map(e => e.ticker));
+            state.selectedTickers = new Set(getTopTickers("worst", 5));
             savePrefs();
             renderChart();
             updateRowSelectionStyles();

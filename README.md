@@ -78,7 +78,7 @@ Hovering over any Momentum badge displays the exact numeric score and horizon we
 ## Customization
 
 - **Add or remove ETFs / categories:** Edit `CATEGORIES` and `ETF_DEFINITIONS` in `update_data.py`, then re-run `python update_data.py` to regenerate `data.json`.
-- **Change default charted ETFs:** Update `DEFAULT_SELECTED` in `app.js` (used on first visit when no `localStorage` preference exists).
+- **Default charted ETFs:** On first visit (when no `localStorage` preference exists), the dashboard automatically selects the top 5 best-performing ETFs in the default market (`US`) for the active timeframe (`1Y`).
 
 ## Data Format (`data.json`)
 
