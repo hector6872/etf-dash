@@ -383,15 +383,33 @@ input:focus-visible,
     background: var(--panel);
 }
 
-/* 2. Category & Timeframe toolbar */
-.toolbar {
+/* 3. Filters & Selection panel */
+.controls-panel {
+    padding: 0.875rem 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.875rem;
+}
+
+@media (min-width: 640px) {
+    .controls-panel {
+        padding: 1rem 1.25rem;
+    }
+}
+
+.controls-row {
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
 }
 
+.controls-row + .controls-row {
+    padding-top: 0.875rem;
+    border-top: 1px solid var(--border-soft);
+}
+
 @media (min-width: 1024px) {
-    .toolbar {
+    .controls-row {
         flex-direction: row;
         align-items: center;
         justify-content: space-between;
@@ -409,7 +427,7 @@ input:focus-visible,
     padding: 0.375rem 0.75rem;
     border-radius: 0.5rem;
     border: 1px solid var(--border);
-    background: var(--panel);
+    background: var(--surface-inset);
     color: var(--muted);
     font-size: 0.75rem;
     font-weight: 500;
@@ -425,25 +443,6 @@ input:focus-visible,
     background: var(--accent);
     border-color: var(--accent);
     color: #ffffff;
-}
-
-/* 2b. Streak filter bar */
-.streak-bar {
-    background: var(--panel-subtle);
-    border: 1px solid var(--border);
-    border-radius: 0.75rem;
-    padding: 0.625rem 1rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-}
-
-@media (min-width: 768px) {
-    .streak-bar {
-        flex-direction: row;
-        align-items: center;
-        justify-content: space-between;
-    }
 }
 
 .streak-controls,
@@ -582,10 +581,11 @@ input:focus-visible,
     overflow: hidden;
 }
 
-/* 3. Chart card */
+/* 2. Chart card */
 .chart-header {
     display: flex;
     flex-direction: column;
+    align-items: flex-start;
     gap: 0.75rem;
     margin-bottom: 1rem;
 }
@@ -603,12 +603,6 @@ input:focus-visible,
     font-size: 0.9375rem;
     font-weight: 600;
     color: var(--text-strong);
-}
-
-.section-subtitle {
-    margin: 0.125rem 0 0;
-    font-size: 0.75rem;
-    color: var(--muted);
 }
 
 .chart-actions {

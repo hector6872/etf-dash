@@ -84,61 +84,17 @@
         <!-- Error banner -->
         <div id="errorBanner" hidden class="error-banner"></div>
 
-        <!-- 2. Category filters and timeframe selector -->
-        <section class="toolbar">
-            <div id="categoryFilters" class="category-list" role="group" aria-label="Filter by category"></div>
-
-            <div class="segmented" id="timeframeFilters" role="group" aria-label="Timeframe">
-                <button type="button" data-tf="1M" class="seg-btn tf-btn" aria-pressed="false">1M</button>
-                <button type="button" data-tf="3M" class="seg-btn tf-btn" aria-pressed="false">3M</button>
-                <button type="button" data-tf="6M" class="seg-btn tf-btn" aria-pressed="false">6M</button>
-                <button type="button" data-tf="YTD" class="seg-btn tf-btn" aria-pressed="false">YTD</button>
-                <button type="button" data-tf="1Y" class="seg-btn tf-btn is-active" aria-pressed="true">1Y</button>
-            </div>
-        </section>
-
-        <!-- 2b. Trend / streak filter -->
-        <section class="streak-bar">
-            <div class="streak-controls">
-                <span class="streak-label">
-                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
-                    </svg>
-                    Trend (streak):
-                </span>
-
-                <div class="segmented segmented--inset" id="streakDirFilters" role="group" aria-label="Streak direction">
-                    <button type="button" data-dir="all" class="seg-btn sdir-btn is-active" aria-pressed="true">All</button>
-                    <button type="button" data-dir="up" class="seg-btn seg-btn--up sdir-btn" aria-pressed="false">Rising ▲</button>
-                    <button type="button" data-dir="down" class="seg-btn seg-btn--down sdir-btn" aria-pressed="false">Falling ▼</button>
-                </div>
-
-                <div class="streak-min-group" id="streakMinFilters" role="group" aria-label="Minimum consecutive days">
-                    <span class="streak-min-label">Min.:</span>
-                    <button type="button" data-min="2" class="min-btn smin-btn is-active" aria-pressed="true">≥ 2d</button>
-                    <button type="button" data-min="3" class="min-btn smin-btn" aria-pressed="false">≥ 3d</button>
-                    <button type="button" data-min="4" class="min-btn smin-btn" aria-pressed="false">≥ 4d</button>
-                    <button type="button" data-min="5" class="min-btn smin-btn" aria-pressed="false">≥ 5d</button>
-                </div>
-            </div>
-
-            <div class="streak-actions">
-                <span id="streakCountBadge" class="count-badge">—</span>
-                <button type="button" id="btnPlotFiltered" class="btn btn--accent">Plot filtered</button>
-            </div>
-        </section>
-
-        <!-- 3. Main Chart -->
+        <!-- 2. Main Chart -->
         <section class="card card--padded">
             <div class="chart-header">
-                <div>
-                    <h2 class="section-title">Normalized Cumulative Return (Base 0%)</h2>
-                    <p class="section-subtitle">Click any table row or quick-action button to compare ETFs.</p>
-                </div>
-                <div class="chart-actions">
-                    <button type="button" id="btnTop5" class="btn btn--up">Top 5 Best</button>
-                    <button type="button" id="btnBottom5" class="btn btn--down">Top 5 Worst</button>
-                    <button type="button" id="btnClear" class="btn">Clear</button>
+                <h2 class="section-title">Normalized Cumulative Return (Base 0%)</h2>
+
+                <div class="segmented" id="timeframeFilters" role="group" aria-label="Timeframe">
+                    <button type="button" data-tf="1M" class="seg-btn tf-btn" aria-pressed="false">1M</button>
+                    <button type="button" data-tf="3M" class="seg-btn tf-btn" aria-pressed="false">3M</button>
+                    <button type="button" data-tf="6M" class="seg-btn tf-btn" aria-pressed="false">6M</button>
+                    <button type="button" data-tf="YTD" class="seg-btn tf-btn" aria-pressed="false">YTD</button>
+                    <button type="button" data-tf="1Y" class="seg-btn tf-btn is-active" aria-pressed="true">1Y</button>
                 </div>
             </div>
 
@@ -146,6 +102,49 @@
 
             <div class="chart-canvas-wrap">
                 <canvas id="mainChart"></canvas>
+            </div>
+        </section>
+
+        <!-- 3. Filters & Selection -->
+        <section class="card controls-panel" aria-label="Filters and selection">
+            <div class="controls-row">
+                <div id="categoryFilters" class="category-list" role="group" aria-label="Filter by category"></div>
+
+                <div class="chart-actions">
+                    <button type="button" id="btnTop5" class="btn btn--up">Top 5 Best</button>
+                    <button type="button" id="btnBottom5" class="btn btn--down">Top 5 Worst</button>
+                    <button type="button" id="btnClear" class="btn">Clear</button>
+                </div>
+            </div>
+
+            <div class="controls-row">
+                <div class="streak-controls">
+                    <span class="streak-label">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
+                        </svg>
+                        Trend (streak):
+                    </span>
+
+                    <div class="segmented segmented--inset" id="streakDirFilters" role="group" aria-label="Streak direction">
+                        <button type="button" data-dir="all" class="seg-btn sdir-btn is-active" aria-pressed="true">All</button>
+                        <button type="button" data-dir="up" class="seg-btn seg-btn--up sdir-btn" aria-pressed="false">Rising ▲</button>
+                        <button type="button" data-dir="down" class="seg-btn seg-btn--down sdir-btn" aria-pressed="false">Falling ▼</button>
+                    </div>
+
+                    <div class="streak-min-group" id="streakMinFilters" role="group" aria-label="Minimum consecutive days">
+                        <span class="streak-min-label">Min.:</span>
+                        <button type="button" data-min="2" class="min-btn smin-btn is-active" aria-pressed="true">≥ 2d</button>
+                        <button type="button" data-min="3" class="min-btn smin-btn" aria-pressed="false">≥ 3d</button>
+                        <button type="button" data-min="4" class="min-btn smin-btn" aria-pressed="false">≥ 4d</button>
+                        <button type="button" data-min="5" class="min-btn smin-btn" aria-pressed="false">≥ 5d</button>
+                    </div>
+                </div>
+
+                <div class="streak-actions">
+                    <span id="streakCountBadge" class="count-badge">—</span>
+                    <button type="button" id="btnPlotFiltered" class="btn btn--accent">Plot filtered</button>
+                </div>
             </div>
         </section>
 
