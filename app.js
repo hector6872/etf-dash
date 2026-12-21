@@ -930,11 +930,20 @@
         document.querySelectorAll(".market-btn").forEach(btn => {
             btn.addEventListener("click", () => {
                 const nextMarket = btn.dataset.market;
-                if (!VALID_MARKETS.has(nextMarket)) return;
+                if (!VALID_MARKETS.has(nextMarket) || nextMarket === state.market) return;
                 state.market = nextMarket;
+                let selectionChanged = false;
+                for (const ticker of Array.from(state.selectedTickers)) {
+                    const etf = ETF_MAP.get(ticker);
+                    if (!etf || !matchesMarket(etf)) {
+                        state.selectedTickers.delete(ticker);
+                        selectionChanged = true;
+                    }
+                }
                 syncFilterControlsUI();
                 savePrefs();
                 applyFilterAndSort();
+                if (selectionChanged) renderChart();
             });
         });
 
