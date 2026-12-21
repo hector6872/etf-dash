@@ -3,7 +3,7 @@
 
     const THEME_KEY = "color-scheme";
     const PREFS_KEY = "etf-dash:prefs:v1";
-    const VALID_TIMEFRAMES = new Set(["1M", "3M", "6M", "YTD", "1Y"]);
+    const VALID_TIMEFRAMES = new Set(["1W", "1M", "3M", "6M", "YTD", "1Y"]);
     const VALID_STREAK_DIRS = new Set(["all", "up", "down"]);
     const VALID_STREAK_MINS = new Set([2, 3, 4, 5]);
     const VALID_SORT_KEYS = new Set(["ticker", "name", "category", "lastPrice", "ret1D", "ret1M", "ret3M", "ret6M", "ret1Y", "streak"]);
@@ -309,6 +309,7 @@
         const len = TRADING_DATES.length;
         if (len === 0) return 0;
         switch (tf) {
+            case "1W": return Math.max(0, len - 6);
             case "1M": return Math.max(0, len - 22);
             case "3M": return Math.max(0, len - 63);
             case "6M": return Math.max(0, len - 126);
