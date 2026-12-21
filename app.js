@@ -114,7 +114,7 @@
             gridColor: isDark ? "rgba(42, 46, 57, 0.35)" : "rgba(148, 163, 184, 0.25)",
             zeroLineColor: isDark ? "rgba(255, 255, 255, 0.35)" : "rgba(15, 23, 42, 0.35)",
             crosshairColor: isDark ? "rgba(209, 212, 220, 0.28)" : "rgba(15, 23, 42, 0.22)",
-            tickColor: isDark ? "#787b86" : "#64748b"
+            tickColor: isDark ? "#9499a8" : "#64748b"
         };
     }
 

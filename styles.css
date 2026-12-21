@@ -19,7 +19,7 @@
 
     --text: light-dark(#1e293b, #d1d4dc);
     --text-strong: light-dark(#0f172a, #ffffff);
-    --muted: light-dark(#64748b, #787b86);
+    --muted: light-dark(#64748b, #9499a8);
 
     /* Accent & semantic tokens */
     --accent: #2962ff;
@@ -35,7 +35,7 @@
     --up-border: light-dark(rgba(5, 150, 105, 0.30), rgba(16, 185, 129, 0.32));
 
     --down: light-dark(#dc2626, #f23645);
-    --down-text: light-dark(#b91c1c, #fb7185);
+    --down-text: light-dark(#b91c1c, #fda4af);
     --down-soft: light-dark(rgba(220, 38, 38, 0.10), rgba(244, 63, 94, 0.12));
     --down-soft-hover: light-dark(rgba(220, 38, 38, 0.18), rgba(244, 63, 94, 0.22));
     --down-border: light-dark(rgba(220, 38, 38, 0.30), rgba(244, 63, 94, 0.32));
@@ -43,7 +43,7 @@
     --warn: light-dark(#d97706, #fbbf24);
 
     /* Scrollbars */
-    --scrollbar-thumb: light-dark(#94a3b8, #434651);
+    --scrollbar-thumb: light-dark(#94a3b8, #626778);
     --scrollbar-track: light-dark(#e2e8f0, #0b0e14);
 
     /* Typography */
