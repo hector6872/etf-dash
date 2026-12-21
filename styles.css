@@ -1155,6 +1155,20 @@ th[aria-sort="descending"] .sort-indicator::after {
     gap: 0.25rem;
 }
 
+.ticker-toggle {
+    appearance: none;
+    background: transparent;
+    border: 0;
+    padding: 0.1rem 0.25rem;
+    margin: -0.1rem -0.25rem;
+    border-radius: 0.3rem;
+    font: inherit;
+    color: inherit;
+    letter-spacing: inherit;
+    line-height: inherit;
+    text-align: left;
+}
+
 .ticker-ext-link {
     display: inline-flex;
     align-items: center;

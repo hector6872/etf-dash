@@ -444,6 +444,9 @@
 
     function renderCategoryFilters() {
         const container = document.getElementById("categoryFilters");
+        const focusedCat = container.contains(document.activeElement)
+            ? document.activeElement.dataset?.cat || null
+            : null;
         const favCount = countMarketFavorites();
         container.innerHTML = CATEGORIES.map(cat => {
             const active = state.category === cat;
@@ -478,12 +481,27 @@
                 applyFilterAndSort();
             });
         });
+
+        if (focusedCat) {
+            const match = container.querySelector(`.pill-btn[data-cat="${CSS.escape(focusedCat)}"]`);
+            if (match) match.focus({ preventScroll: true });
+        }
     }
 
     function renderActiveChips() {
         const container = document.getElementById("activeChips");
+        const activeEl = container.contains(document.activeElement) ? document.activeElement : null;
+        const focusedHighlight = activeEl?.dataset?.highlight || null;
+        const removeButtonsBefore = activeEl?.dataset?.remove
+            ? Array.from(container.querySelectorAll("[data-remove]"))
+            : null;
+        const focusedRemoveIdx = removeButtonsBefore ? removeButtonsBefore.indexOf(activeEl) : -1;
+
         if (state.selectedTickers.size === 0) {
             container.innerHTML = `<span class="chips-empty">No ETFs selected. Click a row in the table to add one.</span>`;
+            if (activeEl) {
+                document.getElementById("btnTop5")?.focus({ preventScroll: true });
+            }
             return;
         }
 
@@ -520,6 +538,16 @@
         container.querySelectorAll("[data-remove]").forEach(btn => {
             btn.addEventListener("click", () => toggleTicker(btn.dataset.remove));
         });
+
+        if (focusedHighlight) {
+            const match = container.querySelector(`[data-highlight="${CSS.escape(focusedHighlight)}"]`);
+            if (match) match.focus({ preventScroll: true });
+        } else if (focusedRemoveIdx >= 0) {
+            const nextButtons = container.querySelectorAll("[data-remove]");
+            if (nextButtons.length > 0) {
+                nextButtons[Math.min(focusedRemoveIdx, nextButtons.length - 1)].focus({ preventScroll: true });
+            }
+        }
     }
 
     const TOOLTIP_MIN_SIDE_COUNT = 5;
@@ -904,6 +932,7 @@
             const tr = document.createElement("tr");
             tr.dataset.ticker = etf.ticker;
             const isFav = state.favorites.has(etf.ticker);
+            const isSelected = state.selectedTickers.has(etf.ticker);
             const ext = getExternalInfo(etf);
             const isinTitle = etf.isin ? `ISIN: ${etf.isin}` : "";
             const extTitle = `Open on ${ext.provider}${etf.isin ? ` · ISIN: ${etf.isin}` : ""}`;
@@ -924,7 +953,13 @@
                 </td>
                 <td class="td-ticker">
                     <div class="ticker-cell">
-                        <span class="ticker-code"${isinTitle ? ` title="${isinTitle}"` : ""}>${etf.ticker}</span>
+                        <button
+                            type="button"
+                            class="ticker-code ticker-toggle"
+                            aria-pressed="${isSelected}"
+                            aria-label="${etf.ticker} — ${etf.name}"
+                            ${isinTitle ? `title="${isinTitle}"` : ""}
+                        >${etf.ticker}</button>
                         <a
                             class="ticker-ext-link"
                             href="${ext.url}"
@@ -957,6 +992,12 @@
             favBtn.addEventListener("click", e => {
                 e.stopPropagation();
                 toggleFavorite(etf.ticker);
+            });
+
+            const tickerBtn = tr.querySelector(".ticker-toggle");
+            tickerBtn.addEventListener("click", e => {
+                e.stopPropagation();
+                toggleTicker(etf.ticker);
             });
 
             const extLink = tr.querySelector(".ticker-ext-link");
@@ -1007,6 +1048,10 @@
             if (!tr) continue;
             const isSelected = state.selectedTickers.has(etf.ticker);
             tr.classList.toggle("is-selected", isSelected);
+            const tickerBtn = tr.querySelector(".ticker-toggle");
+            if (tickerBtn) {
+                tickerBtn.setAttribute("aria-pressed", String(isSelected));
+            }
         }
     }
 
