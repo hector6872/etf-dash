@@ -291,6 +291,7 @@ input:focus-visible,
     height: 1rem;
     color: var(--muted);
     pointer-events: none;
+    transition: color 150ms ease;
 }
 
 .search-input {
@@ -301,7 +302,7 @@ input:focus-visible,
     padding: 0.4375rem 2rem 0.4375rem 2.25rem;
     font-size: 0.8125rem;
     color: var(--text-strong);
-    transition: border-color 150ms ease;
+    transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
 }
 
 .search-input::-webkit-search-cancel-button {
@@ -325,7 +326,7 @@ input:focus-visible,
     font-size: 0.875rem;
     line-height: 1;
     cursor: pointer;
-    transition: color 150ms ease;
+    transition: color 150ms ease, background-color 150ms ease;
 }
 
 .search-clear[hidden] {
@@ -343,6 +344,32 @@ input:focus-visible,
 .search-input:focus {
     outline: none;
     border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+/* Highlight search box when a query is active */
+.search-input:not(:placeholder-shown) {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-soft);
+    font-weight: 500;
+}
+
+.search-input:not(:placeholder-shown):focus {
+    box-shadow: 0 0 0 3px var(--accent-border);
+}
+
+.search-box:has(.search-input:not(:placeholder-shown)) .search-icon {
+    color: var(--accent-text);
+}
+
+.search-box:has(.search-input:not(:placeholder-shown)) .search-clear {
+    color: var(--accent-text);
+}
+
+.search-box:has(.search-input:not(:placeholder-shown)) .search-clear:hover {
+    background: var(--accent-soft-hover);
+    color: var(--accent-text);
 }
 
 /* Segmented controls (Theme, Timeframe, Streak direction) */
