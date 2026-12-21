@@ -43,20 +43,6 @@
             </div>
 
             <div class="header-controls">
-                <!-- Quick search -->
-                <div class="search-box">
-                    <svg class="search-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-                    </svg>
-                    <input
-                        id="searchInput"
-                        class="search-input"
-                        type="search"
-                        aria-label="Search ETF by ticker or name"
-                        placeholder="Search ticker or name (e.g. SMH, Gold)..."
-                    >
-                </div>
-
                 <!-- Theme switcher: Auto / Light / Dark -->
                 <div class="segmented" role="group" aria-label="Color theme">
                     <button type="button" data-theme="auto" class="seg-btn theme-btn is-active" aria-pressed="true">
@@ -85,9 +71,15 @@
         <div id="errorBanner" hidden class="error-banner"></div>
 
         <!-- 2. Main Chart -->
-        <section class="card card--padded">
-            <div class="chart-header">
-                <h2 class="section-title">Normalized Cumulative Return (Base 0%)</h2>
+        <section class="card card--padded" aria-labelledby="chartCaption">
+            <div id="activeChips" class="active-chips"></div>
+
+            <div class="chart-canvas-wrap">
+                <canvas id="mainChart"></canvas>
+            </div>
+
+            <div class="chart-footer">
+                <h2 id="chartCaption" class="chart-caption">Normalized Cumulative Return (Base 0%)</h2>
 
                 <div class="segmented" id="timeframeFilters" role="group" aria-label="Timeframe">
                     <button type="button" data-tf="1M" class="seg-btn tf-btn" aria-pressed="false">1M</button>
@@ -96,12 +88,6 @@
                     <button type="button" data-tf="YTD" class="seg-btn tf-btn" aria-pressed="false">YTD</button>
                     <button type="button" data-tf="1Y" class="seg-btn tf-btn is-active" aria-pressed="true">1Y</button>
                 </div>
-            </div>
-
-            <div id="activeChips" class="active-chips"></div>
-
-            <div class="chart-canvas-wrap">
-                <canvas id="mainChart"></canvas>
             </div>
         </section>
 
@@ -151,8 +137,24 @@
         <!-- 4. Heatmap Table -->
         <section class="card card--table">
             <div class="table-header">
-                <h2 id="tableHeading" class="section-title">Sectors &amp; Themes Heatmap</h2>
-                <span id="tableCount" class="table-count">Loading...</span>
+                <div class="table-header-title">
+                    <h2 id="tableHeading" class="section-title">Sectors &amp; Themes Heatmap</h2>
+                    <span id="tableCount" class="table-count">Loading...</span>
+                </div>
+
+                <!-- Quick search -->
+                <div class="search-box">
+                    <svg class="search-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                    <input
+                        id="searchInput"
+                        class="search-input"
+                        type="search"
+                        aria-label="Search ETF by ticker or name"
+                        placeholder="Search ticker or name (e.g. SMH, Gold)..."
+                    >
+                </div>
             </div>
 
             <div class="table-scroller" role="region" aria-labelledby="tableHeading" tabindex="0">
