@@ -10,8 +10,9 @@ Interactive vanilla HTML, CSS, and JavaScript dashboard (with **Auto / Light / D
 ## Screenshots
 
 <p align="center">
-  <img src="./docs/v1.0.0-chart.jpg" alt="Interactive normalized return chart — v1.0.0 with simulated data" width="49%" />
-  <img src="./docs/v1.0.0-table.jpg" alt="Sortable ETF heatmap table — v1.0.0 with simulated data" width="49%" />
+  <img src="./docs/v1.0.0-chart.jpg" alt="Interactive normalized return chart with docked tooltip — v1.0.0 with simulated data" width="32%" />
+  <img src="./docs/v1.0.0-chart-focus.jpg" alt="Focused chart line with dimmed comparison series — v1.0.0 with simulated data" width="32%" />
+  <img src="./docs/v1.0.0-table.jpg" alt="Sortable ETF heatmap table — v1.0.0 with simulated data" width="32%" />
 </p>
 
 <p align="center">
