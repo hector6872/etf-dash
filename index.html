@@ -100,6 +100,45 @@
             <div class="controls-panel" role="region" aria-label="Filters and selection">
                 <div class="controls-row">
                     <div id="categoryFilters" class="category-list" role="group" aria-label="Filter by category"></div>
+
+                    <div class="segmented segmented--inset market-filter" id="marketFilters" role="group" aria-label="Filter by market">
+                        <button type="button" data-market="US" class="seg-btn market-btn is-active" aria-pressed="true" title="US-domiciled ETFs">
+                            <svg class="flag-svg" viewBox="0 0 20 14" aria-hidden="true">
+                                <rect width="20" height="14" fill="#b22234"/>
+                                <path d="M0 2h20M0 4h20M0 6h20M0 8h20M0 10h20M0 12h20" stroke="#fff" stroke-width="1"/>
+                                <rect width="9" height="7.5" fill="#3c3b6e"/>
+                                <g fill="#fff">
+                                    <circle cx="2" cy="1.8" r="0.55"/><circle cx="4.5" cy="1.8" r="0.55"/><circle cx="7" cy="1.8" r="0.55"/>
+                                    <circle cx="3.25" cy="3.7" r="0.55"/><circle cx="5.75" cy="3.7" r="0.55"/>
+                                    <circle cx="2" cy="5.6" r="0.55"/><circle cx="4.5" cy="5.6" r="0.55"/><circle cx="7" cy="5.6" r="0.55"/>
+                                </g>
+                            </svg>
+                            US
+                        </button>
+                        <button type="button" data-market="EU" class="seg-btn market-btn" aria-pressed="false" title="European UCITS ETFs &amp; ETCs">
+                            <svg class="flag-svg" viewBox="0 0 20 14" aria-hidden="true">
+                                <rect width="20" height="14" fill="#003399"/>
+                                <g fill="#ffcc00">
+                                    <circle cx="10" cy="2.6" r="0.65"/>
+                                    <circle cx="12.2" cy="3.2" r="0.65"/>
+                                    <circle cx="13.8" cy="4.8" r="0.65"/>
+                                    <circle cx="14.4" cy="7" r="0.65"/>
+                                    <circle cx="13.8" cy="9.2" r="0.65"/>
+                                    <circle cx="12.2" cy="10.8" r="0.65"/>
+                                    <circle cx="10" cy="11.4" r="0.65"/>
+                                    <circle cx="7.8" cy="10.8" r="0.65"/>
+                                    <circle cx="6.2" cy="9.2" r="0.65"/>
+                                    <circle cx="5.6" cy="7" r="0.65"/>
+                                    <circle cx="6.2" cy="4.8" r="0.65"/>
+                                    <circle cx="7.8" cy="3.2" r="0.65"/>
+                                </g>
+                            </svg>
+                            EU
+                        </button>
+                        <button type="button" data-market="ALL" class="seg-btn market-btn" aria-pressed="false" title="All markets (US &amp; EU)">
+                            All
+                        </button>
+                    </div>
                 </div>
 
                 <div class="controls-row">
@@ -159,7 +198,7 @@
 
             <div class="table-scroller" role="region" aria-label="ETF performance heatmap" tabindex="0">
                 <table id="etfTable" class="etf-table">
-                    <caption class="sr-only">Daily, monthly, annual performance and streak heatmap for US ETFs</caption>
+                    <caption class="sr-only">Daily, monthly, annual performance and streak heatmap for US and European UCITS ETFs</caption>
                     <thead>
                         <tr>
                             <th scope="col" data-sort="ticker" data-type="string">
@@ -179,7 +218,7 @@
                             </th>
                             <th scope="col" data-sort="lastPrice" data-type="number" data-align="right">
                                 <button type="button" class="sort-btn" commandfor="etfTable" command="--sort" aria-description="Sortable">
-                                    Last ($) <span class="sort-indicator" aria-hidden="true"></span>
+                                    Last <span class="sort-indicator" aria-hidden="true"></span>
                                 </button>
                             </th>
                             <th scope="col" data-sort="ret1D" data-type="number" data-align="right">
@@ -233,7 +272,7 @@
         </section>
 
         <footer class="app-footer">
-            Adjusted daily closing prices sourced from Yahoo Finance (yfinance) and updated automatically each US trading day after market close. For informational purposes only; not financial advice.
+            Adjusted daily closing prices sourced from Yahoo Finance (yfinance) for US and European UCITS ETFs, updated automatically each trading day after market close. For informational purposes only; not financial advice.
         </footer>
     </div>
 

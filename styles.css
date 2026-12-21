@@ -381,11 +381,31 @@ input:focus-visible,
     height: 0.875rem;
 }
 
+.market-filter {
+    align-self: flex-start;
+    flex-shrink: 0;
+}
+
+@media (min-width: 1024px) {
+    .market-filter {
+        align-self: center;
+    }
+}
+
+.seg-btn svg.flag-svg {
+    width: 1.125rem;
+    height: 0.7875rem;
+    border-radius: 2px;
+    flex-shrink: 0;
+    box-shadow: 0 0 0 1px light-dark(rgba(15, 23, 42, 0.12), rgba(255, 255, 255, 0.14));
+}
+
 .seg-btn:hover {
     color: var(--text-strong);
 }
 
-.seg-btn.is-active {
+.seg-btn.is-active,
+.seg-btn[aria-pressed="true"] {
     background: var(--accent);
     color: #ffffff;
 }

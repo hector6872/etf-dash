@@ -4,6 +4,7 @@
     const THEME_KEY = "color-scheme";
     const PREFS_KEY = "etf-dash:prefs:v1";
     const VALID_TIMEFRAMES = new Set(["1W", "1M", "3M", "6M", "YTD", "1Y"]);
+    const VALID_MARKETS = new Set(["US", "EU", "ALL"]);
     const VALID_STREAK_DIRS = new Set(["all", "up", "down"]);
     const VALID_STREAK_MINS = new Set([2, 3, 4, 5]);
     const VALID_SORT_KEYS = new Set(["ticker", "name", "category", "lastPrice", "ret1D", "ret1W", "ret1M", "ret3M", "ret6M", "ret1Y", "streak"]);
@@ -26,6 +27,7 @@
 
     const state = {
         theme: "auto", // 'auto' | 'light' | 'dark'
+        market: "US", // 'US' | 'EU' | 'ALL'
         category: "All",
         timeframe: "1Y",
         search: "",
@@ -221,6 +223,7 @@
         try {
             const payload = {
                 selectedTickers: Array.from(state.selectedTickers),
+                market: state.market,
                 category: state.category,
                 timeframe: state.timeframe,
                 streakDir: state.streakDir,
@@ -236,6 +239,9 @@
 
     function applyStoredPrefs(prefs) {
         if (prefs) {
+            if (VALID_MARKETS.has(prefs.market)) {
+                state.market = prefs.market;
+            }
             if (typeof prefs.category === "string" && CATEGORIES.includes(prefs.category)) {
                 state.category = prefs.category;
             }
@@ -267,6 +273,12 @@
     }
 
     function syncFilterControlsUI() {
+        document.querySelectorAll(".market-btn").forEach(b => {
+            const active = b.dataset.market === state.market;
+            b.classList.toggle("is-active", active);
+            b.setAttribute("aria-pressed", String(active));
+        });
+
         document.querySelectorAll(".tf-btn").forEach(b => {
             const active = b.dataset.tf === state.timeframe;
             b.classList.toggle("is-active", active);
@@ -326,6 +338,11 @@
     function formatPct(val) {
         const sign = val > 0 ? "+" : "";
         return `${sign}${val.toFixed(2)}%`;
+    }
+
+    function formatPrice(val, currency = "USD") {
+        const symbol = currency === "EUR" ? "€" : "$";
+        return `${symbol}${val.toFixed(2)}`;
     }
 
     function getHeatmapStyle(val, scale = 15) {
@@ -752,7 +769,12 @@
        Table filtering & sorting
        ====================================================================== */
 
+    function matchesMarket(etf) {
+        return state.market === "ALL" || (etf.market || "US") === state.market;
+    }
+
     function matchesFilters(etf) {
+        if (!matchesMarket(etf)) return false;
         const q = state.search.trim().toLowerCase();
         const matchCat = state.category === "All" || etf.category === state.category;
         const matchSearch = !q || etf.ticker.toLowerCase().includes(q) || etf.name.toLowerCase().includes(q);
@@ -787,7 +809,7 @@
                 <td class="td-ticker">${etf.ticker}</td>
                 <td class="td-name">${etf.name}</td>
                 <td><span class="cat-badge">${etf.category}</span></td>
-                <td class="td-right td-price" data-value="${etf.lastPrice}">$${etf.lastPrice.toFixed(2)}</td>
+                <td class="td-right td-price" data-value="${etf.lastPrice}">${formatPrice(etf.lastPrice, etf.currency)}</td>
                 <td class="td-right td-pct" data-value="${etf.ret1D}" style="${getHeatmapStyle(etf.ret1D, 3)}">${formatPct(etf.ret1D)}</td>
                 <td class="td-right td-pct" data-value="${etf.ret1W}" style="${getHeatmapStyle(etf.ret1W, 6)}">${formatPct(etf.ret1W)}</td>
                 <td class="td-right td-pct" data-value="${etf.ret1M}" style="${getHeatmapStyle(etf.ret1M, 10)}">${formatPct(etf.ret1M)}</td>
@@ -904,6 +926,18 @@
             }
         });
 
+        // Market selector (US / EU / All)
+        document.querySelectorAll(".market-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+                const nextMarket = btn.dataset.market;
+                if (!VALID_MARKETS.has(nextMarket)) return;
+                state.market = nextMarket;
+                syncFilterControlsUI();
+                savePrefs();
+                applyFilterAndSort();
+            });
+        });
+
         // Timeframe selector
         document.querySelectorAll(".tf-btn").forEach(btn => {
             btn.addEventListener("click", () => {
@@ -962,7 +996,8 @@
         // Top 5 / Bottom 5 / Clear
         document.getElementById("btnTop5").addEventListener("click", () => {
             const startIdx = getStartIndex(state.timeframe);
-            const sorted = [...ETF_DATA].sort((a, b) => ((b.lastPrice / b.prices[startIdx]) - 1) - ((a.lastPrice / a.prices[startIdx]) - 1));
+            const pool = ETF_DATA.filter(matchesMarket);
+            const sorted = [...pool].sort((a, b) => ((b.lastPrice / b.prices[startIdx]) - 1) - ((a.lastPrice / a.prices[startIdx]) - 1));
             state.selectedTickers = new Set(sorted.slice(0, 5).map(e => e.ticker));
             savePrefs();
             renderChart();
@@ -971,7 +1006,8 @@
 
         document.getElementById("btnBottom5").addEventListener("click", () => {
             const startIdx = getStartIndex(state.timeframe);
-            const sorted = [...ETF_DATA].sort((a, b) => ((a.lastPrice / a.prices[startIdx]) - 1) - ((b.lastPrice / b.prices[startIdx]) - 1));
+            const pool = ETF_DATA.filter(matchesMarket);
+            const sorted = [...pool].sort((a, b) => ((a.lastPrice / a.prices[startIdx]) - 1) - ((b.lastPrice / b.prices[startIdx]) - 1));
             state.selectedTickers = new Set(sorted.slice(0, 5).map(e => e.ticker));
             savePrefs();
             renderChart();
