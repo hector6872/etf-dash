@@ -559,6 +559,29 @@ input:focus-visible,
     fill: currentColor;
 }
 
+.pill-btn--selected {
+    align-self: flex-start;
+}
+
+@media (min-width: 640px) {
+    .pill-btn--selected {
+        align-self: center;
+    }
+}
+
+.pill-btn--selected .check-svg {
+    width: 0.8125rem;
+    height: 0.8125rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.25;
+    flex-shrink: 0;
+}
+
+.pill-btn--selected.has-selected:not(.is-active) .check-svg {
+    stroke: var(--accent-text);
+}
+
 .pill-count {
     font-family: var(--font-mono);
     font-size: 0.6875rem;

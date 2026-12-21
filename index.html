@@ -182,6 +182,20 @@
                         <button type="button" data-min="7" class="min-btn smin-btn" aria-pressed="false">≥ 7d</button>
                     </div>
                 </div>
+
+                <button
+                    type="button"
+                    id="btnSelectedOnly"
+                    class="pill-btn pill-btn--selected"
+                    aria-pressed="false"
+                    title="Show only ETFs currently selected in the chart"
+                >
+                    <svg class="check-svg" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                    </svg>
+                    Selected only
+                    <span id="selectedOnlyCount" class="pill-count" hidden></span>
+                </button>
             </div>
 
             <div class="table-scroller" role="region" aria-label="ETF performance heatmap" tabindex="0">

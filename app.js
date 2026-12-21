@@ -43,6 +43,7 @@
         search: "",
         streakDir: "all", // 'all' | 'up' | 'down'
         streakMin: 2,
+        selectedOnly: false,
         selectedTickers: new Set(),
         favorites: new Set(),
         highlightedTickers: new Set(),
@@ -268,6 +269,7 @@
                 timeframe: state.timeframe,
                 streakDir: state.streakDir,
                 streakMin: state.streakMin,
+                selectedOnly: state.selectedOnly,
                 sortKey: state.sortKey,
                 sortDir: state.sortDir
             };
@@ -294,6 +296,9 @@
             if (VALID_STREAK_MINS.has(prefs.streakMin)) {
                 state.streakMin = prefs.streakMin;
             }
+            if (typeof prefs.selectedOnly === "boolean") {
+                state.selectedOnly = prefs.selectedOnly;
+            }
             if (VALID_SORT_KEYS.has(prefs.sortKey)) {
                 state.sortKey = prefs.sortKey;
             }
@@ -318,7 +323,23 @@
         }
     }
 
+    function syncSelectedOnlyButton() {
+        const btn = document.getElementById("btnSelectedOnly");
+        if (!btn) return;
+        const count = state.selectedTickers.size;
+        btn.classList.toggle("is-active", state.selectedOnly);
+        btn.classList.toggle("has-selected", count > 0);
+        btn.setAttribute("aria-pressed", String(state.selectedOnly));
+        const countEl = document.getElementById("selectedOnlyCount");
+        if (countEl) {
+            countEl.textContent = count > 0 ? String(count) : "";
+            countEl.hidden = count === 0;
+        }
+    }
+
     function syncFilterControlsUI() {
+        syncSelectedOnlyButton();
+
         document.querySelectorAll(".market-btn").forEach(b => {
             const active = b.dataset.market === state.market;
             b.classList.toggle("is-active", active);
@@ -922,6 +943,7 @@
 
     function matchesFilters(etf) {
         if (!matchesMarket(etf)) return false;
+        if (state.selectedOnly && !state.selectedTickers.has(etf.ticker)) return false;
         const q = state.search.trim().toLowerCase();
         const matchCat = state.category === "All"
             ? true
@@ -1084,6 +1106,7 @@
     }
 
     function updateRowSelectionStyles() {
+        syncSelectedOnlyButton();
         for (const etf of ETF_DATA) {
             const tr = ROW_MAP.get(etf.ticker);
             if (!tr) continue;
@@ -1117,10 +1140,13 @@
         updateRowSelectionStyles();
         const emptyStateEl = document.getElementById("emptyState");
         if (visibleCount === 0) {
-            emptyStateEl.textContent =
-                state.category === FAVORITES_CATEGORY && countMarketFavorites() === 0
-                    ? "No favorite ETFs yet. Click the star next to any ETF to save it here."
-                    : "No ETFs match your search or selected filters.";
+            if (state.selectedOnly && state.selectedTickers.size === 0) {
+                emptyStateEl.textContent = 'No ETFs selected. Turn off "Selected only" or use Top 5 Best / Worst to select ETFs.';
+            } else if (state.category === FAVORITES_CATEGORY && countMarketFavorites() === 0) {
+                emptyStateEl.textContent = "No favorite ETFs yet. Click the star next to any ETF to save it here.";
+            } else {
+                emptyStateEl.textContent = "No ETFs match your search or selected filters.";
+            }
         }
         emptyStateEl.hidden = visibleCount > 0;
         document.getElementById("tableCount").textContent = `Showing ${visibleCount} ticker${visibleCount === 1 ? "" : "s"}`;
@@ -1163,7 +1189,11 @@
         }
         savePrefs();
         renderChart();
-        updateRowSelectionStyles();
+        if (state.selectedOnly) {
+            applyFilterAndSort();
+        } else {
+            updateRowSelectionStyles();
+        }
     }
 
     /* ======================================================================
@@ -1262,19 +1292,35 @@
             });
         });
 
+        // Selected only filter
+        document.getElementById("btnSelectedOnly").addEventListener("click", () => {
+            state.selectedOnly = !state.selectedOnly;
+            syncSelectedOnlyButton();
+            savePrefs();
+            applyFilterAndSort();
+        });
+
         // Top 5 / Bottom 5 / Clear
         document.getElementById("btnTop5").addEventListener("click", () => {
             state.selectedTickers = new Set(getTopTickers("best", 5));
             savePrefs();
             renderChart();
-            updateRowSelectionStyles();
+            if (state.selectedOnly) {
+                applyFilterAndSort();
+            } else {
+                updateRowSelectionStyles();
+            }
         });
 
         document.getElementById("btnBottom5").addEventListener("click", () => {
             state.selectedTickers = new Set(getTopTickers("worst", 5));
             savePrefs();
             renderChart();
-            updateRowSelectionStyles();
+            if (state.selectedOnly) {
+                applyFilterAndSort();
+            } else {
+                updateRowSelectionStyles();
+            }
         });
 
         document.getElementById("btnSelectAll").addEventListener("click", () => {
@@ -1282,14 +1328,22 @@
             state.selectedTickers = new Set(visible.map(e => e.ticker));
             savePrefs();
             renderChart();
-            updateRowSelectionStyles();
+            if (state.selectedOnly) {
+                applyFilterAndSort();
+            } else {
+                updateRowSelectionStyles();
+            }
         });
 
         document.getElementById("btnClear").addEventListener("click", () => {
             state.selectedTickers.clear();
             savePrefs();
             renderChart();
-            updateRowSelectionStyles();
+            if (state.selectedOnly) {
+                applyFilterAndSort();
+            } else {
+                updateRowSelectionStyles();
+            }
         });
 
         // Clear line highlight on Escape
