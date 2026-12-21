@@ -11,7 +11,8 @@ Interactive vanilla HTML, CSS, and JavaScript dashboard (with **Auto / Light / D
 
 - **Auto / Light / Dark theme** built with `color-scheme` and `light-dark()`, persisted in `localStorage`, synced across tabs, and reflected live in the Chart.js canvas.
 - **US / EU / All market switcher** to browse US-domiciled ETFs (USD), European UCITS ETFs & Physical ETCs (EUR/USD), or both together.
-- **Persistent selections** stored in `localStorage` (active ETFs, market, category, timeframe, streak filters, and table sort order).
+- **Favorites:** Star any ETF directly in the table and filter by the `Favorites` category pill (with a live per-market count), persisted in `localStorage` and synced across tabs.
+- **Persistent selections** stored in `localStorage` (active ETFs, favorites, market, category, timeframe, streak filters, and table sort order).
 - **Normalized interactive chart (Base 0%)** powered by Chart.js with `1W`, `1M`, `3M`, `6M`, `1Y`, and `YTD` timeframes, plus quick actions (`Top 5 Best`, `Top 5 Worst`, `All`, `None`).
 - **Line focus & multi-select:** Click any chart line or active chip to focus it and dim the rest; use `Shift` / `Ctrl` / `Cmd` + click to highlight multiple lines at once; click without a modifier to switch focus to a single line, or click empty chart space / press `Esc` to clear.
 - **Non-blocking docked tooltip & crosshair:** Automatically docks to the opposite side of the cursor within the chart bounds so lines stay clickable, and switches to a full-height summary (pinned focused/hovered lines + at least the top 5 and bottom 5 performers) when many ETFs are plotted.
@@ -80,7 +81,7 @@ Interactive vanilla HTML, CSS, and JavaScript dashboard (with **Auto / Light / D
 ## Browser Persistence (`localStorage`)
 
 - `color-scheme`: Stores `"light"` or `"dark"`; removed when set to `Auto` (follows OS preference).
-- `etf-dash:prefs:v1`: Stores JSON with `selectedTickers`, `market`, `category`, `timeframe`, `streakDir`, `streakMin`, `sortKey`, and `sortDir`.
+- `etf-dash:prefs:v1`: Stores JSON with `selectedTickers`, `favorites`, `market`, `category`, `timeframe`, `streakDir`, `streakMin`, `sortKey`, and `sortDir`.
 
 ## Local Development
 
