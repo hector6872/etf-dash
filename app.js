@@ -32,7 +32,7 @@
         streakDir: "all", // 'all' | 'up' | 'down'
         streakMin: 2,
         selectedTickers: new Set(),
-        highlightedTicker: null,
+        highlightedTickers: new Set(),
         hoveredTicker: null,
         sortKey: "ret1Y",
         sortDir: "descending" // 'ascending' | 'descending'
@@ -115,15 +115,15 @@
     }
 
     function applyDatasetHighlight(dataset, baseColor) {
-        const active = state.highlightedTicker;
+        const hasHighlight = state.highlightedTickers.size > 0;
         const isDark = getEffectiveScheme() === "dark";
-        if (!active) {
+        if (!hasHighlight) {
             dataset.borderColor = baseColor;
             dataset.backgroundColor = baseColor;
             dataset.borderWidth = 2;
             dataset.pointHoverRadius = 4;
             dataset.order = 0;
-        } else if (dataset.label === active) {
+        } else if (state.highlightedTickers.has(dataset.label)) {
             dataset.borderColor = baseColor;
             dataset.backgroundColor = baseColor;
             dataset.borderWidth = 3.2;
@@ -139,11 +139,7 @@
         }
     }
 
-    function setHighlightedTicker(ticker) {
-        const next = ticker && state.selectedTickers.has(ticker) ? ticker : null;
-        if (state.highlightedTicker === next) return;
-        state.highlightedTicker = next;
-
+    function applyHighlightsToChart() {
         if (chartInstance) {
             for (const ds of chartInstance.data.datasets) {
                 const etf = ETF_MAP.get(ds.label);
@@ -157,6 +153,34 @@
         renderActiveChips();
     }
 
+    function selectHighlightedTicker(ticker, { additive = false } = {}) {
+        if (!ticker || !state.selectedTickers.has(ticker)) {
+            if (!additive) clearHighlightedTickers();
+            return;
+        }
+
+        if (additive) {
+            if (state.highlightedTickers.has(ticker)) {
+                state.highlightedTickers.delete(ticker);
+            } else {
+                state.highlightedTickers.add(ticker);
+            }
+        } else if (state.highlightedTickers.size === 1 && state.highlightedTickers.has(ticker)) {
+            state.highlightedTickers.clear();
+        } else {
+            state.highlightedTickers.clear();
+            state.highlightedTickers.add(ticker);
+        }
+
+        applyHighlightsToChart();
+    }
+
+    function clearHighlightedTickers() {
+        if (state.highlightedTickers.size === 0) return;
+        state.highlightedTickers.clear();
+        applyHighlightsToChart();
+    }
+
     function syncChartTheme() {
         if (!chartInstance) return;
         const p = getChartPalette();
@@ -168,7 +192,7 @@
         opts.scales.y.grid.color = ctx => (ctx.tick.value === 0 ? p.zeroLineColor : p.gridColor);
         opts.scales.y.ticks.color = p.tickColor;
 
-        if (state.highlightedTicker) {
+        if (state.highlightedTickers.size > 0) {
             for (const ds of chartInstance.data.datasets) {
                 const etf = ETF_MAP.get(ds.label);
                 if (etf) applyDatasetHighlight(ds, etf.color);
@@ -390,18 +414,19 @@
         }
 
         const startIdx = getStartIndex(state.timeframe);
+        const hasHighlight = state.highlightedTickers.size > 0;
         container.innerHTML = Array.from(state.selectedTickers).map(ticker => {
             const etf = ETF_MAP.get(ticker);
             if (!etf) return "";
             const periodRet = ((etf.lastPrice / etf.prices[startIdx]) - 1) * 100;
             const retCls = periodRet >= 0 ? "chip-ret--up" : "chip-ret--down";
-            const isHighlighted = state.highlightedTicker === ticker;
-            const hlCls = state.highlightedTicker
+            const isHighlighted = state.highlightedTickers.has(ticker);
+            const hlCls = hasHighlight
                 ? (isHighlighted ? " is-highlighted" : " is-dimmed")
                 : "";
             return `
                 <div class="chip-btn${hlCls}" style="--chip-color: ${etf.color}">
-                    <button type="button" data-highlight="${ticker}" aria-pressed="${isHighlighted}" class="chip-select">
+                    <button type="button" data-highlight="${ticker}" aria-pressed="${isHighlighted}" class="chip-select" title="Click to focus · Shift/Ctrl+Click to multi-select">
                         <span class="chip-dot" style="background-color: ${etf.color}"></span>
                         <span class="chip-ticker">${ticker}</span>
                         <span class="chip-ret ${retCls}">${formatPct(periodRet)}</span>
@@ -412,9 +437,9 @@
         }).join("");
 
         container.querySelectorAll("[data-highlight]").forEach(btn => {
-            btn.addEventListener("click", () => {
-                const t = btn.dataset.highlight;
-                setHighlightedTicker(state.highlightedTicker === t ? null : t);
+            btn.addEventListener("click", e => {
+                const additive = e.shiftKey || e.ctrlKey || e.metaKey;
+                selectHighlightedTicker(btn.dataset.highlight, { additive });
             });
         });
 
@@ -484,7 +509,8 @@
         const sorted = [...tooltip.dataPoints].sort((a, b) => b.parsed.y - a.parsed.y);
         const total = sorted.length;
         const title = tooltip.title?.[0] ?? "";
-        const highlighted = state.highlightedTicker;
+        const highlighted = state.highlightedTickers;
+        const hasHighlight = highlighted.size > 0;
         const hovered = state.hoveredTicker;
 
         const inset = 8;
@@ -501,32 +527,45 @@
         if (total <= maxAllRows) {
             bodyHTML = `<div class="chart-tooltip-section">${sorted.map(dp => {
                 const ticker = dp.dataset.label;
+                const isFocused = highlighted.has(ticker);
                 return renderTooltipRow(dp, {
-                    isFocused: ticker === highlighted,
-                    isHovered: ticker === hovered && ticker !== highlighted,
-                    isDimmed: Boolean(highlighted && ticker !== highlighted && ticker !== hovered)
+                    isFocused,
+                    isHovered: ticker === hovered && !isFocused,
+                    isDimmed: hasHighlight && !isFocused && ticker !== hovered
                 });
             }).join("")}</div>`;
         } else {
-            const pinned = [];
+            const pinnedAll = [];
             const pinnedTickers = new Set();
-            if (highlighted) {
-                const dp = sorted.find(d => d.dataset.label === highlighted);
-                if (dp) {
-                    pinned.push(dp);
-                    pinnedTickers.add(highlighted);
+            for (const dp of sorted) {
+                if (highlighted.has(dp.dataset.label)) {
+                    pinnedAll.push(dp);
+                    pinnedTickers.add(dp.dataset.label);
                 }
             }
             if (hovered && !pinnedTickers.has(hovered)) {
                 const dp = sorted.find(d => d.dataset.label === hovered);
                 if (dp) {
-                    pinned.push(dp);
+                    pinnedAll.push(dp);
                     pinnedTickers.add(hovered);
                 }
             }
 
+            const maxPinned = Math.max(2, maxAllRows - TOOLTIP_MIN_SIDE_COUNT * 2 - 1);
+            let pinned = pinnedAll;
+            let extraPinnedCount = 0;
+            if (pinnedAll.length > maxPinned) {
+                pinned = pinnedAll.slice(0, maxPinned);
+                if (hovered && pinnedTickers.has(hovered) && !pinned.some(d => d.dataset.label === hovered)) {
+                    const hoveredDp = pinnedAll.find(d => d.dataset.label === hovered);
+                    if (hoveredDp) pinned[pinned.length - 1] = hoveredDp;
+                }
+                extraPinnedCount = pinnedAll.length - pinned.length;
+            }
+
             const remaining = sorted.filter(d => !pinnedTickers.has(d.dataset.label));
-            const pinnedPx = pinned.length > 0 ? pinned.length * TOOLTIP_ROW_PX + TOOLTIP_PINNED_GAP_PX : 0;
+            const pinnedRows = pinned.length + (extraPinnedCount > 0 ? 1 : 0);
+            const pinnedPx = pinnedRows > 0 ? pinnedRows * TOOLTIP_ROW_PX + TOOLTIP_PINNED_GAP_PX : 0;
             const listBudgetPx = availableHeight - TOOLTIP_CHROME_PX - pinnedPx - TOOLTIP_MORE_PX;
             const slots = Math.max(TOOLTIP_MIN_SIDE_COUNT * 2, Math.floor(listBudgetPx / TOOLTIP_ROW_PX));
             const topCount = Math.max(TOOLTIP_MIN_SIDE_COUNT, Math.ceil(slots / 2));
@@ -535,14 +574,15 @@
             if (pinned.length > 0) {
                 bodyHTML += `<div class="chart-tooltip-section chart-tooltip-section--pinned">${pinned.map(dp => {
                     const ticker = dp.dataset.label;
+                    const isFocused = highlighted.has(ticker);
                     return renderTooltipRow(dp, {
-                        isFocused: ticker === highlighted,
-                        isHovered: ticker === hovered && ticker !== highlighted
+                        isFocused,
+                        isHovered: ticker === hovered && !isFocused
                     });
-                }).join("")}</div>`;
+                }).join("")}${extraPinnedCount > 0 ? `<div class="chart-tooltip-more">+${extraPinnedCount} selected</div>` : ""}</div>`;
             }
 
-            const dimOthers = Boolean(highlighted);
+            const dimOthers = hasHighlight;
             bodyHTML += `<div class="chart-tooltip-section chart-tooltip-section--list">`;
             if (remaining.length <= topCount + bottomCount) {
                 bodyHTML += remaining.map(dp => renderTooltipRow(dp, { isDimmed: dimOthers })).join("");
@@ -595,8 +635,8 @@
     function renderChart() {
         if (TRADING_DATES.length === 0) return;
 
-        if (state.highlightedTicker && !state.selectedTickers.has(state.highlightedTicker)) {
-            state.highlightedTicker = null;
+        for (const t of state.highlightedTickers) {
+            if (!state.selectedTickers.has(t)) state.highlightedTickers.delete(t);
         }
         if (state.hoveredTicker && !state.selectedTickers.has(state.hoveredTicker)) {
             state.hoveredTicker = null;
@@ -673,11 +713,9 @@
                 },
                 onClick: (event, _elements, chart) => {
                     const hit = findNearestChartTicker(event, chart);
-                    if (hit) {
-                        setHighlightedTicker(state.highlightedTicker === hit ? null : hit);
-                    } else if (state.highlightedTicker) {
-                        setHighlightedTicker(null);
-                    }
+                    const native = event.native;
+                    const additive = Boolean(native && (native.shiftKey || native.ctrlKey || native.metaKey));
+                    selectHighlightedTicker(hit, { additive });
                 },
                 plugins: {
                     legend: { display: false },
@@ -963,8 +1001,8 @@
 
         // Clear line highlight on Escape
         window.addEventListener("keydown", e => {
-            if (e.key === "Escape" && state.highlightedTicker) {
-                setHighlightedTicker(null);
+            if (e.key === "Escape" && state.highlightedTickers.size > 0) {
+                clearHighlightedTickers();
             }
         });
 

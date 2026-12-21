@@ -5,13 +5,15 @@
 [![Live Dashboard](https://img.shields.io/badge/dashboard-live-2962ff)](https://hector6872.github.io/etf-dash/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE.md)
 
-Interactive vanilla HTML, CSS, and JavaScript dashboard (with **Auto / Light / Dark** theme) to compare the daily performance of 29 US ETFs (the 11 S&P 500 sectors + thematic niches), automatically updated every trading day via GitHub Actions and hosted for free on GitHub Pages.
+Interactive vanilla HTML, CSS, and JavaScript dashboard (with **Auto / Light / Dark** theme) to compare the daily performance of 35 US ETFs (major indices, the 11 S&P 500 sectors, and thematic niches), automatically updated every trading day via GitHub Actions and hosted for free on GitHub Pages.
 
 ## Features
 
 - **Auto / Light / Dark theme** built with `color-scheme` and `light-dark()`, persisted in `localStorage`, synced across tabs, and reflected live in the Chart.js canvas.
 - **Persistent selections** stored in `localStorage` (active ETFs, category, timeframe, streak filters, and table sort order).
-- **Normalized interactive chart (Base 0%)** powered by Chart.js with `1M`, `3M`, `6M`, `YTD`, and `1Y` timeframes, plus quick actions (`Top 5 Best`, `Top 5 Worst`, `Clear`, `Plot filtered`).
+- **Normalized interactive chart (Base 0%)** powered by Chart.js with `1M`, `3M`, `6M`, `YTD`, and `1Y` timeframes, plus quick actions (`Top 5 Best`, `Top 5 Worst`, `Select All`, `Clear`, `Plot filtered`).
+- **Line focus & multi-select:** Click any chart line or active chip to focus it and dim the rest; use `Shift` / `Ctrl` / `Cmd` + click to highlight multiple lines at once; click without a modifier to switch focus to a single line, or click empty chart space / press `Esc` to clear.
+- **Non-blocking docked tooltip & crosshair:** Automatically docks to the opposite side of the cursor within the chart bounds so lines stay clickable, and switches to a full-height summary (pinned focused/hovered lines + at least the top 5 and bottom 5 performers) when many ETFs are plotted.
 - **Trend / streak filter** to surface ETFs with `≥ 2`, `3`, `4`, or `5` consecutive rising or falling sessions.
 - **Sortable Heatmap table** showing `1D %`, `1M %`, `1Y %` returns, current streak, and 12-month inline SVG sparklines.
 - **Automated daily updates & deployment** Monday–Friday after US market close (`22:30 UTC`) using `yfinance` and `actions/deploy-pages`.
@@ -26,10 +28,11 @@ Interactive vanilla HTML, CSS, and JavaScript dashboard (with **Auto / Light / D
 - `requirements.txt`: Python dependencies (`yfinance`, `pandas`).
 - `.github/workflows/update.yml`: GitHub Actions workflow (`main` only) that updates `data.json` on schedule/manual runs and deploys the static site to GitHub Pages.
 
-## Tracked ETFs (29)
+## Tracked ETFs (35)
 
 | Category | Tickers |
 | --- | --- |
+| **Indices** | `SPY`, `QQQ`, `DIA`, `IWM`, `VTI`, `VT` |
 | **11 Sectors** | `XLK`, `XLF`, `XLV`, `XLY`, `XLP`, `XLI`, `XLE`, `XLB`, `XLU`, `XLRE`, `XLC` |
 | **Tech & Future** | `SMH`, `HACK`, `AIQ`, `QTUM`, `IGV`, `BITQ` |
 | **Defense & Space** | `ITA`, `UFO`, `JETS` |
