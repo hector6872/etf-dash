@@ -137,6 +137,12 @@ Open `http://localhost:8000` in your browser. `./dev.sh` automatically creates `
 2. Go to **Settings → Pages** and set **Source** to **GitHub Actions**.
 3. Every push to `main` deploys the static site (`index.html`, `styles.css`, `app.js`, `data.json`, `favicon.svg`, `.nojekyll`), and every Monday–Friday at `22:30 UTC` the workflow refreshes `data.json` and redeploys automatically. You can also trigger **Update ETF Data & Deploy Pages** manually from the **Actions** tab.
 
+## Disclaimer
+
+> **For informational and educational purposes only — not financial advice (NFA).**
+>
+> Market data is sourced from Yahoo Finance via `yfinance` and may be delayed, incomplete, or inaccurate. Past performance is not indicative of future results. Always do your own research or consult a qualified financial advisor before making investment decisions.
+
 ## License
 
 This project is licensed under the MIT License — see the [LICENSE.md](./LICENSE.md) file for details.
