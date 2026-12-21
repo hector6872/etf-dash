@@ -1214,6 +1214,50 @@ th[aria-sort="descending"] .sort-indicator::after {
     color: var(--down-text);
 }
 
+.trend-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.125rem 0.5rem;
+    border-radius: 0.25rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    border: 1px solid var(--border);
+    background: var(--badge-bg);
+    color: var(--muted);
+}
+
+.trend-badge--strong-bull {
+    background: var(--up-soft-hover);
+    border-color: var(--up);
+    color: var(--up-text);
+}
+
+.trend-badge--bull {
+    background: var(--up-soft);
+    border-color: var(--up-border);
+    color: var(--up-text);
+}
+
+.trend-badge--neutral {
+    background: var(--badge-bg);
+    border-color: var(--border);
+    color: var(--muted);
+}
+
+.trend-badge--bear {
+    background: var(--down-soft);
+    border-color: var(--down-border);
+    color: var(--down-text);
+}
+
+.trend-badge--strong-bear {
+    background: var(--down-soft-hover);
+    border-color: var(--down);
+    color: var(--down-text);
+}
+
 .sparkline-svg {
     display: inline-block;
     overflow: visible;

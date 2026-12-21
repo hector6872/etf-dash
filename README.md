@@ -17,7 +17,7 @@ Interactive vanilla HTML, CSS, and JavaScript dashboard (with **Auto / Light / D
 - **Line focus & multi-select:** Click any chart line or active chip to focus it and dim the rest; use `Shift` / `Ctrl` / `Cmd` + click to highlight multiple lines at once; click without a modifier to switch focus to a single line, or click empty chart space / press `Esc` to clear.
 - **Non-blocking docked tooltip & crosshair:** Automatically docks to the opposite side of the cursor within the chart bounds so lines stay clickable, and switches to a full-height summary (pinned focused/hovered lines + at least the top 5 and bottom 5 performers) when many ETFs are plotted.
 - **Streak filter** (`All` / `Rising ▲` / `Falling ▼`) to surface ETFs with `≥ 2`, `3`, `4`, `5`, or `7` consecutive rising or falling sessions.
-- **Sortable Heatmap table** showing `1D %`, `1W %`, `1M %`, `3M %`, `6M %`, `1Y %` returns, current streak, and 12-month inline SVG sparklines.
+- **Sortable Heatmap table** showing `1D %`, `1W %`, `1M %`, `3M %`, `6M %`, `1Y %` returns, current streak, a multi-timeframe **Momentum** regime badge (`Strong Bull` / `Bull` / `Neutral` / `Bear` / `Strong Bear`), and momentum-colored 12-month inline SVG sparklines.
 - **Automated daily updates & deployment** Monday–Friday after US market close (`22:30 UTC`) using `yfinance` and `actions/deploy-pages`.
 
 ## Project Structure
@@ -42,6 +42,37 @@ Interactive vanilla HTML, CSS, and JavaScript dashboard (with **Auto / Light / D
 | **Defense & Space** | `ITA`, `UFO`, `JETS` | `DFEN`, `JEDI`, `TRYP` |
 | **Energy & Materials** | `URA`, `XOP`, `TAN`, `REMX`, `GLD`, `SLV` | `URNU`, `IS0D`, `S0LR`, `VVMX`, `PPFB`, `PHAG` |
 | **Health & Consumer** | `XBI`, `XRT`, `KRE` | `2B70`, `IUS2` |
+
+## Momentum Score
+
+The sortable **Momentum** column classifies each ETF's current trend in the browser (`app.js`) by combining four return horizons (`1M`, `3M`, `6M`, `1Y`) with higher weight on recent performance.
+
+### Formula
+
+Each return is first normalized into `(-1, +1)` with `tanh(ret / scale)` using the same per-timeframe reference scales as the table heatmap, preventing larger `1Y` moves from dominating shorter horizons:
+
+| Horizon | Reference scale | Weight |
+| --- | --- | --- |
+| `1M %` | `10%` | `35%` |
+| `3M %` | `18%` | `30%` |
+| `6M %` | `25%` | `20%` |
+| `1Y %` | `35%` | `15%` |
+
+```text
+score = round(100 × (0.35·tanh(ret1M / 10) + 0.30·tanh(ret3M / 18) + 0.20·tanh(ret6M / 25) + 0.15·tanh(ret1Y / 35)))
+```
+
+### Regimes
+
+| Score range | Label | `12M Trend` sparkline color |
+| --- | --- | --- |
+| `≥ +45` | **Strong Bull** | Green (`--up`) |
+| `+15` to `+44` | **Bull** | Green (`--up`) |
+| `-14` to `+14` | **Neutral** | Muted (`--muted`) |
+| `-44` to `-15` | **Bear** | Red (`--down`) |
+| `≤ -45` | **Strong Bear** | Red (`--down`) |
+
+Hovering over any Momentum badge displays the exact numeric score and horizon weights.
 
 ## Customization
 

@@ -8,7 +8,7 @@
     const VALID_MARKETS = new Set(["US", "EU", "ALL"]);
     const VALID_STREAK_DIRS = new Set(["all", "up", "down"]);
     const VALID_STREAK_MINS = new Set([2, 3, 4, 5, 7]);
-    const VALID_SORT_KEYS = new Set(["ticker", "name", "category", "lastPrice", "ret1D", "ret1W", "ret1M", "ret3M", "ret6M", "ret1Y", "streak"]);
+    const VALID_SORT_KEYS = new Set(["ticker", "name", "category", "lastPrice", "ret1D", "ret1W", "ret1M", "ret3M", "ret6M", "ret1Y", "streak", "momentum"]);
     const DARK_MQL = window.matchMedia("(prefers-color-scheme: dark)");
 
     const LINE_COLORS = [
@@ -366,7 +366,36 @@
         return `background-color: transparent; color: var(--text);`;
     }
 
-    function createSparklineSVG(prices, isPositive) {
+    /**
+     * Multi-timeframe momentum score in [-100, +100].
+     * Each return is normalized via tanh(ret / scale) using the heatmap scales
+     * (1M: 10%, 3M: 18%, 6M: 25%, 1Y: 35%) so 1Y moves don't swamp recent turns,
+     * then combined with recency-weighted coefficients (35% / 30% / 20% / 15%).
+     */
+    function computeMomentumScore(ret1M, ret3M, ret6M, ret1Y) {
+        const n1M = Math.tanh(ret1M / 10);
+        const n3M = Math.tanh(ret3M / 18);
+        const n6M = Math.tanh(ret6M / 25);
+        const n1Y = Math.tanh(ret1Y / 35);
+        return Math.round((0.35 * n1M + 0.30 * n3M + 0.20 * n6M + 0.15 * n1Y) * 100);
+    }
+
+    function getMomentumRegime(score) {
+        if (score >= 45) return { key: "strong-bull", label: "Strong Bull", tone: "up" };
+        if (score >= 15) return { key: "bull", label: "Bull", tone: "up" };
+        if (score > -15) return { key: "neutral", label: "Neutral", tone: "neutral" };
+        if (score > -45) return { key: "bear", label: "Bear", tone: "down" };
+        return { key: "strong-bear", label: "Strong Bear", tone: "down" };
+    }
+
+    function getMomentumBadge(score) {
+        const regime = getMomentumRegime(score);
+        const signed = score > 0 ? `+${score}` : `${score}`;
+        const title = `Momentum score: ${signed} (35% 1M, 30% 3M, 20% 6M, 15% 1Y)`;
+        return `<span class="trend-badge trend-badge--${regime.key}" title="${title}">${regime.label}</span>`;
+    }
+
+    function createSparklineSVG(prices, tone = "neutral") {
         const width = 100;
         const height = 26;
         const min = Math.min(...prices);
@@ -383,7 +412,7 @@
             return `${x.toFixed(1)},${y.toFixed(1)}`;
         }).join(" ");
 
-        const stroke = isPositive ? "var(--up)" : "var(--down)";
+        const stroke = tone === "up" ? "var(--up)" : tone === "down" ? "var(--down)" : "var(--muted)";
         return `
             <svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" class="sparkline-svg" aria-hidden="true">
                 <polyline fill="none" stroke="${stroke}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" points="${points}" />
@@ -871,7 +900,8 @@
                 <td class="td-right td-pct" data-value="${etf.ret6M}" style="${getHeatmapStyle(etf.ret6M, 25)}">${formatPct(etf.ret6M)}</td>
                 <td class="td-right td-pct td-pct--strong" data-value="${etf.ret1Y}" style="${getHeatmapStyle(etf.ret1Y, 35)}">${formatPct(etf.ret1Y)}</td>
                 <td class="td-center" data-value="${etf.streak}">${getStreakBadge(etf.streak)}</td>
-                <td class="td-sparkline">${createSparklineSVG(etf.prices, etf.ret1Y >= 0)}</td>
+                <td class="td-center" data-value="${etf.momentum}">${getMomentumBadge(etf.momentum)}</td>
+                <td class="td-sparkline">${createSparklineSVG(etf.prices, getMomentumRegime(etf.momentum).tone)}</td>
             `;
 
             const favBtn = tr.querySelector(".fav-btn");
@@ -1185,11 +1215,13 @@
                 const ret6M = typeof etf.ret6M === "number"
                     ? etf.ret6M
                     : (prices[idx6M] ? Number((((last / prices[idx6M]) - 1) * 100).toFixed(2)) : 0);
+                const momentum = computeMomentumScore(etf.ret1M, ret3M, ret6M, etf.ret1Y);
                 return {
                     ...etf,
                     ret1W,
                     ret3M,
                     ret6M,
+                    momentum,
                     color: LINE_COLORS[idx % LINE_COLORS.length]
                 };
             });
