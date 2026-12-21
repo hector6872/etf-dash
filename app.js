@@ -359,15 +359,20 @@
             }
         }
 
-        const exportBtn = document.getElementById("btnExport");
-        if (exportBtn) {
-            const hasSelected = count > 0;
+        const hasSelected = count > 0;
+        const exportControls = [
+            { btnId: "btnExport", menuId: "exportMenu", scope: "table" },
+            { btnId: "btnChartExport", menuId: "chartExportMenu", scope: "chart" }
+        ];
+        for (const { btnId, menuId, scope } of exportControls) {
+            const exportBtn = document.getElementById(btnId);
+            if (!exportBtn) continue;
             exportBtn.disabled = !hasSelected || exportBusy;
             exportBtn.title = hasSelected
-                ? `Export ${count} selected ETF${count === 1 ? "" : "s"}`
+                ? `Export ${scope} for ${count} selected ETF${count === 1 ? "" : "s"}`
                 : "Select at least one ETF to export";
             if (!hasSelected) {
-                const exportMenu = document.getElementById("exportMenu");
+                const exportMenu = document.getElementById(menuId);
                 if (exportMenu && exportMenu.matches(":popover-open")) {
                     exportMenu.hidePopover();
                 }
@@ -1235,7 +1240,7 @@
     const MODERN_SCREENSHOT_CDN = "https://cdn.jsdelivr.net/npm/modern-screenshot@4.6.7/dist/index.mjs";
     let modernScreenshotPromise = null;
     let exportBusy = false;
-    let exportFeedbackTimer = null;
+    const exportFeedbackTimers = new Map();
 
     function loadModernScreenshot() {
         if (!modernScreenshotPromise) {
@@ -1286,6 +1291,38 @@
         return JSON.stringify(payload, null, 2);
     }
 
+    function buildChartExportJSON() {
+        const startIdx = getStartIndex(state.timeframe);
+        const dates = TRADING_DATES.slice(startIdx);
+        const selected = Array.from(state.selectedTickers)
+            .map(ticker => ETF_MAP.get(ticker))
+            .filter(Boolean);
+        const payload = {
+            exportedAt: new Date().toISOString(),
+            lastTradingDate: DATA_LAST_TRADING_DATE || null,
+            timeframe: state.timeframe,
+            count: selected.length,
+            dates,
+            series: selected.map(etf => {
+                const base = etf.prices[startIdx];
+                const returns = etf.prices.slice(startIdx).map(p => Number((((p / base) - 1) * 100).toFixed(2)));
+                const entry = {
+                    ticker: etf.ticker,
+                    name: etf.name,
+                    category: etf.category,
+                    market: etf.market || "US",
+                    currency: etf.currency || "USD",
+                    lastPrice: etf.lastPrice,
+                    periodReturn: returns.length > 0 ? returns[returns.length - 1] : 0,
+                    returns
+                };
+                if (etf.isin) entry.isin = etf.isin;
+                return entry;
+            })
+        };
+        return JSON.stringify(payload, null, 2);
+    }
+
     function announceExportStatus(message) {
         const statusEl = document.getElementById("exportStatus");
         if (statusEl) {
@@ -1296,23 +1333,25 @@
         }
     }
 
-    function flashExportFeedback(label, statusMessage) {
-        const btn = document.getElementById("btnExport");
-        const labelEl = document.getElementById("exportBtnLabel");
-        if (exportFeedbackTimer) {
-            clearTimeout(exportFeedbackTimer);
-            exportFeedbackTimer = null;
+    function flashExportFeedback(btnId, labelId, label, statusMessage) {
+        const btn = document.getElementById(btnId);
+        const labelEl = document.getElementById(labelId);
+        const prevTimer = exportFeedbackTimers.get(btnId);
+        if (prevTimer) {
+            clearTimeout(prevTimer);
+            exportFeedbackTimers.delete(btnId);
         }
         if (btn && labelEl) {
             labelEl.textContent = label;
             btn.classList.add("is-feedback");
-            exportFeedbackTimer = setTimeout(() => {
+            const timer = setTimeout(() => {
                 if (!exportBusy) {
                     labelEl.textContent = "Export";
                 }
                 btn.classList.remove("is-feedback");
-                exportFeedbackTimer = null;
+                exportFeedbackTimers.delete(btnId);
             }, 1800);
+            exportFeedbackTimers.set(btnId, timer);
         }
         if (statusMessage) {
             announceExportStatus(statusMessage);
@@ -1329,28 +1368,24 @@
         link.remove();
     }
 
-    function exportSelectedJSON() {
-        if (state.selectedTickers.size === 0) return;
-        const json = buildSelectedExportJSON();
+    function downloadJSONString(json, filename, btnId, labelId, statusMessage) {
         const blob = new Blob([json], { type: "application/json;charset=utf-8" });
         const url = URL.createObjectURL(blob);
         try {
-            triggerDownload(url, `etf-dash-selected-${getExportFileStamp()}.json`);
-            flashExportFeedback("JSON saved", `Downloaded JSON for ${state.selectedTickers.size} selected ETFs.`);
+            triggerDownload(url, filename);
+            flashExportFeedback(btnId, labelId, "JSON saved", statusMessage);
         } finally {
             setTimeout(() => URL.revokeObjectURL(url), 1000);
         }
     }
 
-    async function copySelectedJSON() {
-        if (state.selectedTickers.size === 0) return;
-        const json = buildSelectedExportJSON();
+    async function copyTextToClipboard(text, btnId, labelId, statusMessage) {
         try {
             if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-                await navigator.clipboard.writeText(json);
+                await navigator.clipboard.writeText(text);
             } else {
                 const ta = document.createElement("textarea");
-                ta.value = json;
+                ta.value = text;
                 ta.setAttribute("readonly", "");
                 ta.style.position = "fixed";
                 ta.style.left = "-9999px";
@@ -1360,21 +1395,62 @@
                 ta.remove();
                 if (!ok) throw new Error("Copy command failed");
             }
-            flashExportFeedback("Copied", `Copied JSON for ${state.selectedTickers.size} selected ETFs to clipboard.`);
+            flashExportFeedback(btnId, labelId, "Copied", statusMessage);
         } catch (err) {
             console.error("Failed to copy JSON:", err);
             announceExportStatus("Could not copy JSON to clipboard.");
         }
     }
 
+    function exportSelectedJSON() {
+        if (state.selectedTickers.size === 0) return;
+        downloadJSONString(
+            buildSelectedExportJSON(),
+            `etf-dash-selected-${getExportFileStamp()}.json`,
+            "btnExport",
+            "exportBtnLabel",
+            `Downloaded JSON for ${state.selectedTickers.size} selected ETFs.`
+        );
+    }
+
+    async function copySelectedJSON() {
+        if (state.selectedTickers.size === 0) return;
+        await copyTextToClipboard(
+            buildSelectedExportJSON(),
+            "btnExport",
+            "exportBtnLabel",
+            `Copied JSON for ${state.selectedTickers.size} selected ETFs to clipboard.`
+        );
+    }
+
+    function exportChartJSON() {
+        if (state.selectedTickers.size === 0) return;
+        downloadJSONString(
+            buildChartExportJSON(),
+            `etf-dash-chart-${state.timeframe}-${getExportFileStamp()}.json`,
+            "btnChartExport",
+            "chartExportBtnLabel",
+            `Downloaded chart JSON (${state.timeframe}) for ${state.selectedTickers.size} selected ETFs.`
+        );
+    }
+
+    async function copyChartJSON() {
+        if (state.selectedTickers.size === 0) return;
+        await copyTextToClipboard(
+            buildChartExportJSON(),
+            "btnChartExport",
+            "chartExportBtnLabel",
+            `Copied chart JSON (${state.timeframe}) for ${state.selectedTickers.size} selected ETFs to clipboard.`
+        );
+    }
+
     async function exportSelectedScreenshot() {
         const selected = getSelectedETFs();
         if (selected.length === 0 || exportBusy) return;
 
-        const btn = document.getElementById("btnExport");
         const labelEl = document.getElementById("exportBtnLabel");
         exportBusy = true;
-        if (btn) btn.disabled = true;
+        syncSelectedOnlyButton();
         if (labelEl) labelEl.textContent = "Capturing…";
 
         const stage = document.createElement("div");
@@ -1423,7 +1499,7 @@
             });
 
             triggerDownload(dataUrl, `etf-dash-selected-${getExportFileStamp()}.png`);
-            flashExportFeedback("PNG saved", `Downloaded table screenshot for ${selected.length} selected ETFs.`);
+            flashExportFeedback("btnExport", "exportBtnLabel", "PNG saved", `Downloaded table screenshot for ${selected.length} selected ETFs.`);
         } catch (err) {
             console.error("Failed to capture table screenshot:", err);
             announceExportStatus("Could not capture table screenshot.");
@@ -1432,7 +1508,87 @@
             stage.remove();
             exportBusy = false;
             syncSelectedOnlyButton();
-            if (labelEl && !exportFeedbackTimer) {
+            if (labelEl && !exportFeedbackTimers.has("btnExport")) {
+                labelEl.textContent = "Export";
+            }
+        }
+    }
+
+    async function exportChartScreenshot() {
+        const count = state.selectedTickers.size;
+        const liveCard = document.getElementById("chartCard");
+        const liveCanvas = document.getElementById("mainChart");
+        if (count === 0 || !liveCard || !liveCanvas || exportBusy) return;
+
+        const labelEl = document.getElementById("chartExportBtnLabel");
+        exportBusy = true;
+        syncSelectedOnlyButton();
+        if (labelEl) labelEl.textContent = "Capturing…";
+
+        const stage = document.createElement("div");
+        stage.className = "export-capture-stage";
+        stage.setAttribute("aria-hidden", "true");
+
+        try {
+            const cardClone = liveCard.cloneNode(true);
+            cardClone.classList.add("export-capture-chart");
+            cardClone.style.width = `${Math.round(liveCard.getBoundingClientRect().width)}px`;
+
+            // Remove interactive chrome & tooltip from the captured image
+            cardClone.querySelector("#chartTooltip")?.remove();
+            cardClone.querySelector("#btnChartExport")?.remove();
+            cardClone.querySelector("#chartExportMenu")?.remove();
+            cardClone.querySelectorAll(".chip-remove").forEach(el => el.remove());
+
+            // Replace cloned blank canvas with a crisp raster snapshot of the live Chart.js canvas
+            const clonedCanvas = cardClone.querySelector("canvas");
+            let chartImg = null;
+            if (clonedCanvas) {
+                chartImg = document.createElement("img");
+                chartImg.className = "chart-canvas-img";
+                chartImg.alt = "";
+                chartImg.src = liveCanvas.toDataURL("image/png");
+                clonedCanvas.replaceWith(chartImg);
+            }
+
+            // Strip duplicate IDs inside off-screen clone
+            cardClone.removeAttribute("id");
+            cardClone.querySelectorAll("[id]").forEach(el => el.removeAttribute("id"));
+
+            stage.appendChild(cardClone);
+            document.body.appendChild(stage);
+
+            if (chartImg && typeof chartImg.decode === "function") {
+                await chartImg.decode().catch(() => {});
+            }
+            if (document.fonts && document.fonts.ready) {
+                await document.fonts.ready;
+            }
+            await new Promise(resolve => requestAnimationFrame(resolve));
+
+            const { domToPng } = await loadModernScreenshot();
+            const bgColor = getComputedStyle(cardClone).backgroundColor;
+            const dataUrl = await domToPng(cardClone, {
+                scale: 2,
+                backgroundColor: bgColor
+            });
+
+            triggerDownload(dataUrl, `etf-dash-chart-${state.timeframe}-${getExportFileStamp()}.png`);
+            flashExportFeedback(
+                "btnChartExport",
+                "chartExportBtnLabel",
+                "PNG saved",
+                `Downloaded chart screenshot (${state.timeframe}) for ${count} selected ETFs.`
+            );
+        } catch (err) {
+            console.error("Failed to capture chart screenshot:", err);
+            announceExportStatus("Could not capture chart screenshot.");
+            if (labelEl) labelEl.textContent = "Export";
+        } finally {
+            stage.remove();
+            exportBusy = false;
+            syncSelectedOnlyButton();
+            if (labelEl && !exportFeedbackTimers.has("btnChartExport")) {
                 labelEl.textContent = "Export";
             }
         }
@@ -1457,22 +1613,17 @@
         menu.style.top = `${Math.round(top)}px`;
     }
 
-    function initExportMenu() {
-        const trigger = document.getElementById("btnExport");
-        const menu = document.getElementById("exportMenu");
+    function bindExportMenu({ triggerId, menuId, onAction }) {
+        const trigger = document.getElementById(triggerId);
+        const menu = document.getElementById(menuId);
         if (!trigger || !menu) return;
 
         const group = menu.querySelector('[focusgroup~="menu"]');
         if (!group) return;
 
-        // Conditional Popover API polyfill for older browsers
-        if (!Object.hasOwn(HTMLElement.prototype, "popover")) {
-            import("https://unpkg.com/@oddbird/popover-polyfill@latest/dist/popover.min.js").catch(() => {});
-        }
-
         // Invoker commands fallback: use popovertarget when commandfor is unsupported
         if (!("commandForElement" in HTMLButtonElement.prototype)) {
-            trigger.setAttribute("popovertarget", "exportMenu");
+            trigger.setAttribute("popovertarget", menuId);
         }
 
         const getMenuItems = () =>
@@ -1588,12 +1739,33 @@
                 menu.hidePopover();
             }
             trigger.focus({ preventScroll: true });
-            if (action === "screenshot") {
-                exportSelectedScreenshot();
-            } else if (action === "json") {
-                exportSelectedJSON();
-            } else if (action === "copy") {
-                copySelectedJSON();
+            onAction(action);
+        });
+    }
+
+    function initExportMenu() {
+        // Conditional Popover API polyfill for older browsers
+        if (!Object.hasOwn(HTMLElement.prototype, "popover")) {
+            import("https://unpkg.com/@oddbird/popover-polyfill@latest/dist/popover.min.js").catch(() => {});
+        }
+
+        bindExportMenu({
+            triggerId: "btnExport",
+            menuId: "exportMenu",
+            onAction: action => {
+                if (action === "screenshot") exportSelectedScreenshot();
+                else if (action === "json") exportSelectedJSON();
+                else if (action === "copy") copySelectedJSON();
+            }
+        });
+
+        bindExportMenu({
+            triggerId: "btnChartExport",
+            menuId: "chartExportMenu",
+            onAction: action => {
+                if (action === "screenshot") exportChartScreenshot();
+                else if (action === "json") exportChartJSON();
+                else if (action === "copy") copyChartJSON();
             }
         });
     }
