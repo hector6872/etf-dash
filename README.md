@@ -32,18 +32,6 @@ Interactive vanilla HTML, CSS, and JavaScript dashboard (with **Auto / Light / D
 - **Sortable Heatmap table** showing `1D %`, `1W %`, `1M %`, `3M %`, `6M %`, `1Y %` returns, current streak, a multi-timeframe **Momentum** regime badge (`Strong Bull` / `Bull` / `Neutral` / `Bear` / `Strong Bear`), and momentum-colored 12-month inline SVG sparklines.
 - **Automated daily updates & deployment** Monday–Friday after US market close (`22:30 UTC`) using `yfinance` and `actions/deploy-pages`.
 
-## Project Structure
-
-- `index.html`: Semantic markup, FOUC-prevention theme script, and layout.
-- `styles.css`: Vanilla CSS with `light-dark()` tokens, responsive layout, custom scrollbars, and sortable header indicators.
-- `app.js`: Vanilla JS state management, `localStorage` persistence, Chart.js rendering, filtering, sorting, and SVG sparklines.
-- `favicon.svg`: SVG app icon.
-- `update_data.py`: Python script that fetches adjusted daily closing prices for the last 12 months (~252 sessions) and writes `data.json`.
-- `data.json`: Generated dataset with trading dates, prices, returns, and streaks.
-- `dev.sh`: Local development server script (with optional `--update` flag).
-- `requirements.txt`: Python dependencies (`yfinance`, `pandas`).
-- `.github/workflows/update.yml`: GitHub Actions workflow (`main` only) that updates `data.json` on schedule/manual runs and deploys the static site to GitHub Pages.
-
 ## Tracked ETFs (69)
 
 | Category | US (35) | EU UCITS / ETC (34) |
@@ -98,7 +86,7 @@ Hovering over any Momentum badge displays the exact numeric score and horizon we
   "updated_at": "2026-12-20T23:14:26Z",
   "last_trading_date": "2026-12-18",
   "sessions": 252,
-  "categories": ["All", "11 Sectors", "..."],
+  "categories": ["All", "Indices", "11 Sectors", "..."],
   "dates": ["2025-12-19", "..."],
   "etfs": [
     {
