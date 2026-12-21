@@ -72,6 +72,7 @@
 
             <div class="chart-canvas-wrap">
                 <canvas id="mainChart"></canvas>
+                <div id="chartTooltip" class="chart-tooltip" hidden aria-hidden="true"></div>
             </div>
 
             <div class="chart-footer">
@@ -120,6 +121,7 @@
                             aria-label="Search ETF by ticker or name"
                             placeholder="Search ticker or name..."
                         >
+                        <button type="button" id="searchClear" class="search-clear" aria-label="Clear search" hidden>&times;</button>
                     </div>
                 </div>
             </div>

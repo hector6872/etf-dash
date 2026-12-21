@@ -33,6 +33,7 @@
         streakMin: 2,
         selectedTickers: new Set(),
         highlightedTicker: null,
+        hoveredTicker: null,
         sortKey: "ret1Y",
         sortDir: "descending" // 'ascending' | 'descending'
     };
@@ -106,13 +107,9 @@
     function getChartPalette() {
         const isDark = getEffectiveScheme() === "dark";
         return {
-            tooltipBg: isDark ? "#131722" : "#ffffff",
-            tooltipTitle: isDark ? "#ffffff" : "#0f172a",
-            tooltipBody: isDark ? "#d1d4dc" : "#1e293b",
-            tooltipMuted: isDark ? "rgba(209, 212, 220, 0.38)" : "rgba(30, 41, 59, 0.38)",
-            tooltipBorder: isDark ? "#2a2e39" : "#dce1eb",
             gridColor: isDark ? "rgba(42, 46, 57, 0.35)" : "rgba(148, 163, 184, 0.25)",
             zeroLineColor: isDark ? "rgba(255, 255, 255, 0.35)" : "rgba(15, 23, 42, 0.35)",
+            crosshairColor: isDark ? "rgba(209, 212, 220, 0.28)" : "rgba(15, 23, 42, 0.22)",
             tickColor: isDark ? "#787b86" : "#64748b"
         };
     }
@@ -153,6 +150,9 @@
                 if (etf) applyDatasetHighlight(ds, etf.color);
             }
             chartInstance.update("none");
+            if (chartInstance.tooltip && chartInstance.tooltip.opacity > 0) {
+                renderExternalTooltip({ chart: chartInstance, tooltip: chartInstance.tooltip });
+            }
         }
         renderActiveChips();
     }
@@ -161,11 +161,6 @@
         if (!chartInstance) return;
         const p = getChartPalette();
         const opts = chartInstance.options;
-
-        opts.plugins.tooltip.backgroundColor = p.tooltipBg;
-        opts.plugins.tooltip.titleColor = p.tooltipTitle;
-        opts.plugins.tooltip.bodyColor = p.tooltipBody;
-        opts.plugins.tooltip.borderColor = p.tooltipBorder;
 
         opts.scales.x.grid.color = p.gridColor;
         opts.scales.x.ticks.color = p.tickColor;
@@ -428,6 +423,165 @@
         });
     }
 
+    const TOOLTIP_MIN_SIDE_COUNT = 5;
+    const TOOLTIP_ROW_PX = 18;
+    const TOOLTIP_CHROME_PX = 42;
+    const TOOLTIP_MORE_PX = 20;
+    const TOOLTIP_PINNED_GAP_PX = 9;
+
+    const crosshairPlugin = {
+        id: "crosshair",
+        afterDatasetsDraw(chart) {
+            const active = chart.tooltip?.getActiveElements?.();
+            if (!active || !active.length) return;
+            const x = active[0].element?.x;
+            if (x == null) return;
+            const { top, bottom } = chart.chartArea;
+            const { ctx } = chart;
+            ctx.save();
+            ctx.beginPath();
+            ctx.setLineDash([3, 3]);
+            ctx.lineWidth = 1;
+            ctx.strokeStyle = getChartPalette().crosshairColor;
+            ctx.moveTo(x, top);
+            ctx.lineTo(x, bottom);
+            ctx.stroke();
+            ctx.restore();
+        }
+    };
+
+    function renderTooltipRow(dp, { isFocused = false, isHovered = false, isDimmed = false } = {}) {
+        const ticker = dp.dataset.label;
+        const val = dp.parsed.y;
+        const etf = ETF_MAP.get(ticker);
+        const color = etf ? etf.color : dp.dataset.borderColor;
+        const cls = [
+            "chart-tooltip-row",
+            isFocused ? "is-focused" : "",
+            isHovered ? "is-hovered" : "",
+            isDimmed ? "is-dimmed" : ""
+        ].filter(Boolean).join(" ");
+        const valCls = val > 0 ? "chart-tooltip-val--up" : val < 0 ? "chart-tooltip-val--down" : "";
+        const marker = isFocused ? "▸" : isHovered ? "•" : "";
+        return `
+            <div class="${cls}">
+                <span class="chart-tooltip-swatch" style="background-color:${color}"></span>
+                <span class="chart-tooltip-ticker">${marker ? `<span class="chart-tooltip-marker">${marker}</span>` : ""}${ticker}</span>
+                <span class="chart-tooltip-val ${valCls}">${formatPct(val)}</span>
+            </div>
+        `;
+    }
+
+    function renderExternalTooltip({ chart, tooltip }) {
+        const tooltipEl = document.getElementById("chartTooltip");
+        if (!tooltipEl) return;
+
+        if (tooltip.opacity === 0 || !tooltip.dataPoints || tooltip.dataPoints.length === 0) {
+            tooltipEl.hidden = true;
+            return;
+        }
+
+        const sorted = [...tooltip.dataPoints].sort((a, b) => b.parsed.y - a.parsed.y);
+        const total = sorted.length;
+        const title = tooltip.title?.[0] ?? "";
+        const highlighted = state.highlightedTicker;
+        const hovered = state.hoveredTicker;
+
+        const inset = 8;
+        const { left, right, top, bottom } = chart.chartArea;
+        const availableHeight = Math.max(200, Math.floor(bottom - top - inset * 2));
+        const maxAllRows = Math.max(
+            TOOLTIP_MIN_SIDE_COUNT * 2,
+            Math.floor((availableHeight - TOOLTIP_CHROME_PX) / TOOLTIP_ROW_PX)
+        );
+
+        let bodyHTML = "";
+        let isTruncated = false;
+
+        if (total <= maxAllRows) {
+            bodyHTML = `<div class="chart-tooltip-section">${sorted.map(dp => {
+                const ticker = dp.dataset.label;
+                return renderTooltipRow(dp, {
+                    isFocused: ticker === highlighted,
+                    isHovered: ticker === hovered && ticker !== highlighted,
+                    isDimmed: Boolean(highlighted && ticker !== highlighted && ticker !== hovered)
+                });
+            }).join("")}</div>`;
+        } else {
+            const pinned = [];
+            const pinnedTickers = new Set();
+            if (highlighted) {
+                const dp = sorted.find(d => d.dataset.label === highlighted);
+                if (dp) {
+                    pinned.push(dp);
+                    pinnedTickers.add(highlighted);
+                }
+            }
+            if (hovered && !pinnedTickers.has(hovered)) {
+                const dp = sorted.find(d => d.dataset.label === hovered);
+                if (dp) {
+                    pinned.push(dp);
+                    pinnedTickers.add(hovered);
+                }
+            }
+
+            const remaining = sorted.filter(d => !pinnedTickers.has(d.dataset.label));
+            const pinnedPx = pinned.length > 0 ? pinned.length * TOOLTIP_ROW_PX + TOOLTIP_PINNED_GAP_PX : 0;
+            const listBudgetPx = availableHeight - TOOLTIP_CHROME_PX - pinnedPx - TOOLTIP_MORE_PX;
+            const slots = Math.max(TOOLTIP_MIN_SIDE_COUNT * 2, Math.floor(listBudgetPx / TOOLTIP_ROW_PX));
+            const topCount = Math.max(TOOLTIP_MIN_SIDE_COUNT, Math.ceil(slots / 2));
+            const bottomCount = Math.max(TOOLTIP_MIN_SIDE_COUNT, Math.floor(slots / 2));
+
+            if (pinned.length > 0) {
+                bodyHTML += `<div class="chart-tooltip-section chart-tooltip-section--pinned">${pinned.map(dp => {
+                    const ticker = dp.dataset.label;
+                    return renderTooltipRow(dp, {
+                        isFocused: ticker === highlighted,
+                        isHovered: ticker === hovered && ticker !== highlighted
+                    });
+                }).join("")}</div>`;
+            }
+
+            const dimOthers = Boolean(highlighted);
+            bodyHTML += `<div class="chart-tooltip-section chart-tooltip-section--list">`;
+            if (remaining.length <= topCount + bottomCount) {
+                bodyHTML += remaining.map(dp => renderTooltipRow(dp, { isDimmed: dimOthers })).join("");
+            } else {
+                isTruncated = true;
+                const topItems = remaining.slice(0, topCount);
+                const bottomItems = remaining.slice(-bottomCount);
+                const hiddenCount = remaining.length - topItems.length - bottomItems.length;
+                bodyHTML += topItems.map(dp => renderTooltipRow(dp, { isDimmed: dimOthers })).join("");
+                bodyHTML += `<div class="chart-tooltip-more">··· +${hiddenCount} more</div>`;
+                bodyHTML += bottomItems.map(dp => renderTooltipRow(dp, { isDimmed: dimOthers })).join("");
+            }
+            bodyHTML += `</div>`;
+        }
+
+        tooltipEl.innerHTML = `
+            <div class="chart-tooltip-header">
+                <span class="chart-tooltip-date">${title}</span>
+                ${isTruncated ? `<span class="chart-tooltip-count">${total} ETFs</span>` : ""}
+            </div>
+            ${bodyHTML}
+        `;
+
+        const midX = (left + right) / 2;
+        const dockRight = tooltip.caretX < midX;
+
+        tooltipEl.style.top = `${Math.round(top + inset)}px`;
+        tooltipEl.style.maxHeight = `${availableHeight}px`;
+        tooltipEl.style.height = isTruncated ? `${availableHeight}px` : "";
+        if (dockRight) {
+            tooltipEl.style.left = "auto";
+            tooltipEl.style.right = `${Math.round(chart.width - right + inset)}px`;
+        } else {
+            tooltipEl.style.right = "auto";
+            tooltipEl.style.left = `${Math.round(left + inset)}px`;
+        }
+        tooltipEl.hidden = false;
+    }
+
     function findNearestChartTicker(event, chart) {
         if (event.x == null || event.y == null) return null;
         const nearest = chart.getElementsAtEventForMode(event, "nearest", { intersect: false }, true);
@@ -443,6 +597,9 @@
 
         if (state.highlightedTicker && !state.selectedTickers.has(state.highlightedTicker)) {
             state.highlightedTicker = null;
+        }
+        if (state.hoveredTicker && !state.selectedTickers.has(state.hoveredTicker)) {
+            state.hoveredTicker = null;
         }
 
         const startIdx = getStartIndex(state.timeframe);
@@ -475,18 +632,28 @@
 
         renderActiveChips();
 
-        const ctx = document.getElementById("mainChart").getContext("2d");
+        const canvas = document.getElementById("mainChart");
+        const ctx = canvas.getContext("2d");
         if (chartInstance) {
             chartInstance.data.labels = labels;
             chartInstance.data.datasets = datasets;
             chartInstance.update();
+            const tooltipEl = document.getElementById("chartTooltip");
+            if (tooltipEl && datasets.length === 0) tooltipEl.hidden = true;
             return;
         }
+
+        canvas.addEventListener("mouseleave", () => {
+            state.hoveredTicker = null;
+            const tooltipEl = document.getElementById("chartTooltip");
+            if (tooltipEl) tooltipEl.hidden = true;
+        });
 
         const p = getChartPalette();
         chartInstance = new Chart(ctx, {
             type: "line",
             data: { labels, datasets },
+            plugins: [crosshairPlugin],
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
@@ -497,6 +664,12 @@
                 onHover: (event, _elements, chart) => {
                     const hit = findNearestChartTicker(event, chart);
                     chart.canvas.style.cursor = hit ? "pointer" : "";
+                    if (state.hoveredTicker !== hit) {
+                        state.hoveredTicker = hit;
+                        if (chart.tooltip && chart.tooltip.opacity > 0) {
+                            renderExternalTooltip({ chart, tooltip: chart.tooltip });
+                        }
+                    }
                 },
                 onClick: (event, _elements, chart) => {
                     const hit = findNearestChartTicker(event, chart);
@@ -509,49 +682,8 @@
                 plugins: {
                     legend: { display: false },
                     tooltip: {
-                        backgroundColor: p.tooltipBg,
-                        titleColor: p.tooltipTitle,
-                        bodyColor: p.tooltipBody,
-                        borderColor: p.tooltipBorder,
-                        borderWidth: 1,
-                        padding: 10,
-                        titleFont: { family: "Inter", size: 12, weight: "600" },
-                        bodyFont: { family: "JetBrains Mono", size: 12 },
-                        itemSort: (a, b) => b.raw - a.raw,
-                        callbacks: {
-                            label: c => {
-                                const val = c.parsed.y;
-                                const sign = val > 0 ? "+" : "";
-                                const prefix = state.highlightedTicker
-                                    ? (c.dataset.label === state.highlightedTicker ? "▸ " : "  ")
-                                    : " ";
-                                return `${prefix}${c.dataset.label}: ${sign}${val.toFixed(2)}%`;
-                            },
-                            labelTextColor: c => {
-                                const pal = getChartPalette();
-                                if (!state.highlightedTicker) return pal.tooltipBody;
-                                return c.dataset.label === state.highlightedTicker
-                                    ? pal.tooltipTitle
-                                    : pal.tooltipMuted;
-                            },
-                            labelColor: c => {
-                                const etf = ETF_MAP.get(c.dataset.label);
-                                const baseColor = etf ? etf.color : c.dataset.borderColor;
-                                if (!state.highlightedTicker || c.dataset.label === state.highlightedTicker) {
-                                    return {
-                                        borderColor: baseColor,
-                                        backgroundColor: baseColor,
-                                        borderWidth: state.highlightedTicker ? 2 : 1
-                                    };
-                                }
-                                const dim = hexWithAlpha(baseColor, 0.28);
-                                return {
-                                    borderColor: dim,
-                                    backgroundColor: dim,
-                                    borderWidth: 1
-                                };
-                            }
-                        }
+                        enabled: false,
+                        external: renderExternalTooltip
                     }
                 },
                 scales: {
@@ -751,9 +883,19 @@
         });
 
         // Search input
-        document.getElementById("searchInput").addEventListener("input", e => {
+        const searchInput = document.getElementById("searchInput");
+        const searchClear = document.getElementById("searchClear");
+        searchInput.addEventListener("input", e => {
             state.search = e.target.value;
+            searchClear.hidden = state.search.length === 0;
             applyFilterAndSort();
+        });
+        searchClear.addEventListener("click", () => {
+            searchInput.value = "";
+            state.search = "";
+            searchClear.hidden = true;
+            applyFilterAndSort();
+            searchInput.focus();
         });
 
         // Streak direction
