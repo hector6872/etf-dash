@@ -1302,10 +1302,13 @@
             lastTradingDate: DATA_LAST_TRADING_DATE || null,
             timeframe: state.timeframe,
             count: selected.length,
-            dates,
             series: selected.map(etf => {
                 const base = etf.prices[startIdx];
-                const returns = etf.prices.slice(startIdx).map(p => Number((((p / base) - 1) * 100).toFixed(2)));
+                const slice = etf.prices.slice(startIdx);
+                const points = slice.map((price, idx) => ({
+                    date: dates[idx],
+                    returnPct: Number((((price / base) - 1) * 100).toFixed(2))
+                }));
                 const entry = {
                     ticker: etf.ticker,
                     name: etf.name,
@@ -1313,8 +1316,8 @@
                     market: etf.market || "US",
                     currency: etf.currency || "USD",
                     lastPrice: etf.lastPrice,
-                    periodReturn: returns.length > 0 ? returns[returns.length - 1] : 0,
-                    returns
+                    periodReturn: points.length > 0 ? points[points.length - 1].returnPct : 0,
+                    points
                 };
                 if (etf.isin) entry.isin = etf.isin;
                 return entry;
