@@ -232,14 +232,14 @@ input:focus-visible,
     font-weight: 400;
     color: var(--muted);
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+    align-items: flex-start;
     gap: 0.5rem;
 }
 
 .status-dot {
     width: 0.5rem;
     height: 0.5rem;
+    margin-top: 0.36rem;
     border-radius: 9999px;
     display: inline-block;
     flex-shrink: 0;
@@ -932,6 +932,11 @@ input:focus-visible,
     display: flex;
     flex-direction: column;
     gap: 0.2rem;
+    min-width: 0;
+}
+
+.chart-footer .segmented {
+    flex-shrink: 0;
 }
 
 @media (min-width: 640px) {
