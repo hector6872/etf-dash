@@ -89,8 +89,8 @@
                     <button type="button" data-tf="1M" class="seg-btn tf-btn" aria-pressed="false">1M</button>
                     <button type="button" data-tf="3M" class="seg-btn tf-btn" aria-pressed="false">3M</button>
                     <button type="button" data-tf="6M" class="seg-btn tf-btn" aria-pressed="false">6M</button>
-                    <button type="button" data-tf="YTD" class="seg-btn tf-btn" aria-pressed="false">YTD</button>
                     <button type="button" data-tf="1Y" class="seg-btn tf-btn is-active" aria-pressed="true">1Y</button>
+                    <button type="button" data-tf="YTD" class="seg-btn tf-btn" aria-pressed="false">YTD</button>
                 </div>
             </div>
         </section>
@@ -185,6 +185,11 @@
                             <th scope="col" data-sort="ret1D" data-type="number" data-align="right">
                                 <button type="button" class="sort-btn" commandfor="etfTable" command="--sort" aria-description="Sortable">
                                     1D % <span class="sort-indicator" aria-hidden="true"></span>
+                                </button>
+                            </th>
+                            <th scope="col" data-sort="ret1W" data-type="number" data-align="right">
+                                <button type="button" class="sort-btn" commandfor="etfTable" command="--sort" aria-description="Sortable">
+                                    1W % <span class="sort-indicator" aria-hidden="true"></span>
                                 </button>
                             </th>
                             <th scope="col" data-sort="ret1M" data-type="number" data-align="right">

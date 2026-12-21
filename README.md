@@ -11,11 +11,11 @@ Interactive vanilla HTML, CSS, and JavaScript dashboard (with **Auto / Light / D
 
 - **Auto / Light / Dark theme** built with `color-scheme` and `light-dark()`, persisted in `localStorage`, synced across tabs, and reflected live in the Chart.js canvas.
 - **Persistent selections** stored in `localStorage` (active ETFs, category, timeframe, streak filters, and table sort order).
-- **Normalized interactive chart (Base 0%)** powered by Chart.js with `1W`, `1M`, `3M`, `6M`, `YTD`, and `1Y` timeframes, plus quick actions (`Top 5 Best`, `Top 5 Worst`, `All`, `None`, `Plot filtered`).
+- **Normalized interactive chart (Base 0%)** powered by Chart.js with `1W`, `1M`, `3M`, `6M`, `1Y`, and `YTD` timeframes, plus quick actions (`Top 5 Best`, `Top 5 Worst`, `All`, `None`, `Plot filtered`).
 - **Line focus & multi-select:** Click any chart line or active chip to focus it and dim the rest; use `Shift` / `Ctrl` / `Cmd` + click to highlight multiple lines at once; click without a modifier to switch focus to a single line, or click empty chart space / press `Esc` to clear.
 - **Non-blocking docked tooltip & crosshair:** Automatically docks to the opposite side of the cursor within the chart bounds so lines stay clickable, and switches to a full-height summary (pinned focused/hovered lines + at least the top 5 and bottom 5 performers) when many ETFs are plotted.
 - **Trend / streak filter** to surface ETFs with `≥ 2`, `3`, `4`, or `5` consecutive rising or falling sessions.
-- **Sortable Heatmap table** showing `1D %`, `1M %`, `3M %`, `6M %`, `1Y %` returns, current streak, and 12-month inline SVG sparklines.
+- **Sortable Heatmap table** showing `1D %`, `1W %`, `1M %`, `3M %`, `6M %`, `1Y %` returns, current streak, and 12-month inline SVG sparklines.
 - **Automated daily updates & deployment** Monday–Friday after US market close (`22:30 UTC`) using `yfinance` and `actions/deploy-pages`.
 
 ## Project Structure
@@ -61,6 +61,7 @@ Interactive vanilla HTML, CSS, and JavaScript dashboard (with **Auto / Light / D
       "prices": [218.0, "..."],
       "lastPrice": 270.12,
       "ret1D": 0.85,
+      "ret1W": 1.94,
       "ret1M": 3.42,
       "ret3M": 8.15,
       "ret6M": 14.60,

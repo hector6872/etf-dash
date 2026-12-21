@@ -6,7 +6,7 @@
     const VALID_TIMEFRAMES = new Set(["1W", "1M", "3M", "6M", "YTD", "1Y"]);
     const VALID_STREAK_DIRS = new Set(["all", "up", "down"]);
     const VALID_STREAK_MINS = new Set([2, 3, 4, 5]);
-    const VALID_SORT_KEYS = new Set(["ticker", "name", "category", "lastPrice", "ret1D", "ret1M", "ret3M", "ret6M", "ret1Y", "streak"]);
+    const VALID_SORT_KEYS = new Set(["ticker", "name", "category", "lastPrice", "ret1D", "ret1W", "ret1M", "ret3M", "ret6M", "ret1Y", "streak"]);
     const DARK_MQL = window.matchMedia("(prefers-color-scheme: dark)");
 
     const LINE_COLORS = [
@@ -789,6 +789,7 @@
                 <td><span class="cat-badge">${etf.category}</span></td>
                 <td class="td-right td-price" data-value="${etf.lastPrice}">$${etf.lastPrice.toFixed(2)}</td>
                 <td class="td-right td-pct" data-value="${etf.ret1D}" style="${getHeatmapStyle(etf.ret1D, 3)}">${formatPct(etf.ret1D)}</td>
+                <td class="td-right td-pct" data-value="${etf.ret1W}" style="${getHeatmapStyle(etf.ret1W, 6)}">${formatPct(etf.ret1W)}</td>
                 <td class="td-right td-pct" data-value="${etf.ret1M}" style="${getHeatmapStyle(etf.ret1M, 10)}">${formatPct(etf.ret1M)}</td>
                 <td class="td-right td-pct" data-value="${etf.ret3M}" style="${getHeatmapStyle(etf.ret3M, 18)}">${formatPct(etf.ret3M)}</td>
                 <td class="td-right td-pct" data-value="${etf.ret6M}" style="${getHeatmapStyle(etf.ret6M, 25)}">${formatPct(etf.ret6M)}</td>
@@ -1024,11 +1025,15 @@
 
             CATEGORIES = payload.categories || ["All"];
             TRADING_DATES = payload.dates || [];
+            const idx1W = getStartIndex("1W");
             const idx3M = getStartIndex("3M");
             const idx6M = getStartIndex("6M");
             ETF_DATA = (payload.etfs || []).map((etf, idx) => {
                 const prices = etf.prices || [];
                 const last = etf.lastPrice;
+                const ret1W = typeof etf.ret1W === "number"
+                    ? etf.ret1W
+                    : (prices[idx1W] ? Number((((last / prices[idx1W]) - 1) * 100).toFixed(2)) : 0);
                 const ret3M = typeof etf.ret3M === "number"
                     ? etf.ret3M
                     : (prices[idx3M] ? Number((((last / prices[idx3M]) - 1) * 100).toFixed(2)) : 0);
@@ -1037,6 +1042,7 @@
                     : (prices[idx6M] ? Number((((last / prices[idx6M]) - 1) * 100).toFixed(2)) : 0);
                 return {
                     ...etf,
+                    ret1W,
                     ret3M,
                     ret6M,
                     color: LINE_COLORS[idx % LINE_COLORS.length]

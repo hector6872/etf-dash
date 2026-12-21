@@ -145,12 +145,14 @@ def main() -> int:
         prices = [round(float(v), 2) for v in series.tolist()]
         last_price = prices[-1]
         prev_price = prices[-2]
+        price_1w = prices[max(0, len(prices) - 6)]
         price_1m = prices[max(0, len(prices) - 22)]
         price_3m = prices[max(0, len(prices) - 63)]
         price_6m = prices[max(0, len(prices) - 126)]
         price_1y = prices[0]
 
         ret_1d = round(((last_price / prev_price) - 1) * 100, 2)
+        ret_1w = round(((last_price / price_1w) - 1) * 100, 2)
         ret_1m = round(((last_price / price_1m) - 1) * 100, 2)
         ret_3m = round(((last_price / price_3m) - 1) * 100, 2)
         ret_6m = round(((last_price / price_6m) - 1) * 100, 2)
@@ -165,6 +167,7 @@ def main() -> int:
                 "prices": prices,
                 "lastPrice": last_price,
                 "ret1D": ret_1d,
+                "ret1W": ret_1w,
                 "ret1M": ret_1m,
                 "ret3M": ret_3m,
                 "ret6M": ret_6m,
