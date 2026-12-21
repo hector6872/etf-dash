@@ -433,7 +433,11 @@
                         ticks: {
                             color: p.tickColor,
                             font: { family: "Inter", size: 11 },
-                            maxTicksLimit: 8
+                            maxTicksLimit: 8,
+                            callback(value, index) {
+                                if (index === 0) return "";
+                                return this.getLabelForValue(value);
+                            }
                         }
                     },
                     y: {

@@ -12,7 +12,7 @@
             }
         } catch {}
     </script>
-    <title>US ETF Monitor | Sectors &amp; Themes</title>
+    <title>etf dash | Sectors &amp; Themes</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -23,23 +23,16 @@
 </head>
 <body>
 
-    <div class="app-container">
-
-        <!-- 1. Header -->
-        <header class="app-header">
-            <div>
-                <div class="brand-row">
-                    <div class="brand-icon" aria-hidden="true">
-                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/>
-                        </svg>
-                    </div>
-                    <h1 class="app-title">US ETF Monitor</h1>
+    <!-- 1. Header -->
+    <header class="app-header">
+        <div class="app-header-inner">
+            <div class="brand-row">
+                <div class="brand-icon" aria-hidden="true">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/>
+                    </svg>
                 </div>
-                <p id="dataMeta" class="data-meta">
-                    <span class="status-dot status-dot--pulse"></span>
-                    Loading market data...
-                </p>
+                <h1 class="app-title">etf dash</h1>
             </div>
 
             <div class="header-controls">
@@ -65,7 +58,10 @@
                     </button>
                 </div>
             </div>
-        </header>
+        </div>
+    </header>
+
+    <div class="app-container">
 
         <!-- Error banner -->
         <div id="errorBanner" hidden class="error-banner"></div>
@@ -79,7 +75,13 @@
             </div>
 
             <div class="chart-footer">
-                <h2 id="chartCaption" class="chart-caption">Normalized Cumulative Return (Base 0%)</h2>
+                <div class="chart-footer-meta">
+                    <p id="dataMeta" class="data-meta">
+                        <span class="status-dot status-dot--pulse"></span>
+                        Loading market data...
+                    </p>
+                    <h2 id="chartCaption" class="chart-caption">Normalized Cumulative Return (Base 0%)</h2>
+                </div>
 
                 <div class="segmented" id="timeframeFilters" role="group" aria-label="Timeframe">
                     <button type="button" data-tf="1M" class="seg-btn tf-btn" aria-pressed="false">1M</button>
