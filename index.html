@@ -183,19 +183,66 @@
                     </div>
                 </div>
 
-                <button
-                    type="button"
-                    id="btnSelectedOnly"
-                    class="pill-btn pill-btn--selected"
-                    aria-pressed="false"
-                    title="Show only ETFs currently selected in the chart"
-                >
-                    <svg class="check-svg" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
-                    </svg>
-                    Selected only
-                    <span id="selectedOnlyCount" class="pill-count" hidden></span>
-                </button>
+                <div class="table-header-actions">
+                    <button
+                        type="button"
+                        id="btnSelectedOnly"
+                        class="pill-btn pill-btn--selected"
+                        aria-pressed="false"
+                        title="Show only ETFs currently selected in the chart"
+                    >
+                        <svg class="check-svg" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                        </svg>
+                        Selected only
+                        <span id="selectedOnlyCount" class="pill-count" hidden></span>
+                    </button>
+
+                    <button
+                        type="button"
+                        id="btnExport"
+                        class="pill-btn pill-btn--export"
+                        aria-haspopup="menu"
+                        aria-expanded="false"
+                        commandfor="exportMenu"
+                        command="toggle-popover"
+                        disabled
+                        title="Select at least one ETF to export"
+                    >
+                        <svg class="export-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/>
+                        </svg>
+                        <span id="exportBtnLabel">Export</span>
+                        <svg class="chevron-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 8l4 4 4-4"/>
+                        </svg>
+                    </button>
+                    <div id="exportMenu" class="export-menu" popover="auto">
+                        <div focusgroup="menu nomemory" aria-labelledby="btnExport">
+                            <button type="button" class="export-menu-item" data-export="screenshot">
+                                <svg class="menu-item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7h3l2-2h6l2 2h3a1 1 0 011 1v10a1 1 0 01-1 1H4a1 1 0 01-1-1V8a1 1 0 011-1z"/>
+                                    <circle cx="12" cy="13" r="3.5" stroke-width="2"/>
+                                </svg>
+                                <span>Download screenshot (PNG)</span>
+                            </button>
+                            <hr aria-hidden="true">
+                            <button type="button" class="export-menu-item" data-export="json">
+                                <svg class="menu-item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/>
+                                </svg>
+                                <span>Download JSON</span>
+                            </button>
+                            <button type="button" class="export-menu-item" data-export="copy">
+                                <svg class="menu-item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                                    <rect x="9" y="9" width="11" height="11" rx="2" stroke-width="2"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>
+                                </svg>
+                                <span>Copy JSON to clipboard</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <div class="table-scroller" role="region" aria-label="ETF performance heatmap" tabindex="0">
@@ -279,6 +326,7 @@
                 <span id="tableCount" class="table-count">Loading...</span>
             </div>
             <div id="sortStatus" role="status" class="sr-only"></div>
+            <div id="exportStatus" role="status" class="sr-only"></div>
         </section>
 
         <footer class="app-footer">

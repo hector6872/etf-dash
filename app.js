@@ -30,6 +30,7 @@
 
     let CATEGORIES = ["All"];
     let TRADING_DATES = [];
+    let DATA_LAST_TRADING_DATE = "";
     let ETF_DATA = [];
     const ETF_MAP = new Map();
     const ROW_MAP = new Map();
@@ -321,19 +322,56 @@
         } else {
             state.favorites = new Set();
         }
+
+        reconcileSelectedOnly();
+    }
+
+    function reconcileSelectedOnly() {
+        if (state.selectedOnly && state.selectedTickers.size === 0) {
+            state.selectedOnly = false;
+            return true;
+        }
+        return false;
+    }
+
+    function onSelectionChanged() {
+        const turnedOffSelectedOnly = reconcileSelectedOnly();
+        savePrefs();
+        renderChart();
+        if (state.selectedOnly || turnedOffSelectedOnly) {
+            applyFilterAndSort();
+        } else {
+            updateRowSelectionStyles();
+        }
     }
 
     function syncSelectedOnlyButton() {
         const btn = document.getElementById("btnSelectedOnly");
-        if (!btn) return;
         const count = state.selectedTickers.size;
-        btn.classList.toggle("is-active", state.selectedOnly);
-        btn.classList.toggle("has-selected", count > 0);
-        btn.setAttribute("aria-pressed", String(state.selectedOnly));
-        const countEl = document.getElementById("selectedOnlyCount");
-        if (countEl) {
-            countEl.textContent = count > 0 ? String(count) : "";
-            countEl.hidden = count === 0;
+        if (btn) {
+            btn.classList.toggle("is-active", state.selectedOnly);
+            btn.classList.toggle("has-selected", count > 0);
+            btn.setAttribute("aria-pressed", String(state.selectedOnly));
+            const countEl = document.getElementById("selectedOnlyCount");
+            if (countEl) {
+                countEl.textContent = count > 0 ? String(count) : "";
+                countEl.hidden = count === 0;
+            }
+        }
+
+        const exportBtn = document.getElementById("btnExport");
+        if (exportBtn) {
+            const hasSelected = count > 0;
+            exportBtn.disabled = !hasSelected || exportBusy;
+            exportBtn.title = hasSelected
+                ? `Export ${count} selected ETF${count === 1 ? "" : "s"}`
+                : "Select at least one ETF to export";
+            if (!hasSelected) {
+                const exportMenu = document.getElementById("exportMenu");
+                if (exportMenu && exportMenu.matches(":popover-open")) {
+                    exportMenu.hidePopover();
+                }
+            }
         }
     }
 
@@ -1187,13 +1225,377 @@
         } else {
             state.selectedTickers.add(ticker);
         }
-        savePrefs();
-        renderChart();
-        if (state.selectedOnly) {
-            applyFilterAndSort();
-        } else {
-            updateRowSelectionStyles();
+        onSelectionChanged();
+    }
+
+    /* ======================================================================
+       Export (Selected ETFs: PNG table screenshot, JSON download, Clipboard)
+       ====================================================================== */
+
+    const MODERN_SCREENSHOT_CDN = "https://cdn.jsdelivr.net/npm/modern-screenshot@4.6.7/dist/index.mjs";
+    let modernScreenshotPromise = null;
+    let exportBusy = false;
+    let exportFeedbackTimer = null;
+
+    function loadModernScreenshot() {
+        if (!modernScreenshotPromise) {
+            modernScreenshotPromise = import(MODERN_SCREENSHOT_CDN);
         }
+        return modernScreenshotPromise;
+    }
+
+    function getSelectedETFs() {
+        return ETF_DATA.filter(etf => state.selectedTickers.has(etf.ticker)).sort(compareETFs);
+    }
+
+    function getExportFileStamp() {
+        return DATA_LAST_TRADING_DATE || new Date().toISOString().slice(0, 10);
+    }
+
+    function buildSelectedExportJSON() {
+        const selected = getSelectedETFs();
+        const payload = {
+            exportedAt: new Date().toISOString(),
+            lastTradingDate: DATA_LAST_TRADING_DATE || null,
+            timeframe: state.timeframe,
+            sort: { key: state.sortKey, direction: state.sortDir },
+            count: selected.length,
+            etfs: selected.map(etf => {
+                const entry = {
+                    ticker: etf.ticker,
+                    name: etf.name,
+                    category: etf.category,
+                    market: etf.market || "US",
+                    currency: etf.currency || "USD",
+                    lastPrice: etf.lastPrice,
+                    ret1D: etf.ret1D,
+                    ret1W: etf.ret1W,
+                    ret1M: etf.ret1M,
+                    ret3M: etf.ret3M,
+                    ret6M: etf.ret6M,
+                    ret1Y: etf.ret1Y,
+                    streak: etf.streak,
+                    momentum: etf.momentum,
+                    momentumRegime: getMomentumRegime(etf.momentum).label,
+                    favorite: state.favorites.has(etf.ticker)
+                };
+                if (etf.isin) entry.isin = etf.isin;
+                return entry;
+            })
+        };
+        return JSON.stringify(payload, null, 2);
+    }
+
+    function announceExportStatus(message) {
+        const statusEl = document.getElementById("exportStatus");
+        if (statusEl) {
+            statusEl.textContent = "";
+            requestAnimationFrame(() => {
+                statusEl.textContent = message;
+            });
+        }
+    }
+
+    function flashExportFeedback(label, statusMessage) {
+        const btn = document.getElementById("btnExport");
+        const labelEl = document.getElementById("exportBtnLabel");
+        if (exportFeedbackTimer) {
+            clearTimeout(exportFeedbackTimer);
+            exportFeedbackTimer = null;
+        }
+        if (btn && labelEl) {
+            labelEl.textContent = label;
+            btn.classList.add("is-feedback");
+            exportFeedbackTimer = setTimeout(() => {
+                if (!exportBusy) {
+                    labelEl.textContent = "Export";
+                }
+                btn.classList.remove("is-feedback");
+                exportFeedbackTimer = null;
+            }, 1800);
+        }
+        if (statusMessage) {
+            announceExportStatus(statusMessage);
+        }
+    }
+
+    function triggerDownload(href, filename) {
+        const link = document.createElement("a");
+        link.href = href;
+        link.download = filename;
+        link.rel = "noopener";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+    }
+
+    function exportSelectedJSON() {
+        if (state.selectedTickers.size === 0) return;
+        const json = buildSelectedExportJSON();
+        const blob = new Blob([json], { type: "application/json;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        try {
+            triggerDownload(url, `etf-dash-selected-${getExportFileStamp()}.json`);
+            flashExportFeedback("JSON saved", `Downloaded JSON for ${state.selectedTickers.size} selected ETFs.`);
+        } finally {
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+    }
+
+    async function copySelectedJSON() {
+        if (state.selectedTickers.size === 0) return;
+        const json = buildSelectedExportJSON();
+        try {
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+                await navigator.clipboard.writeText(json);
+            } else {
+                const ta = document.createElement("textarea");
+                ta.value = json;
+                ta.setAttribute("readonly", "");
+                ta.style.position = "fixed";
+                ta.style.left = "-9999px";
+                document.body.appendChild(ta);
+                ta.select();
+                const ok = document.execCommand("copy");
+                ta.remove();
+                if (!ok) throw new Error("Copy command failed");
+            }
+            flashExportFeedback("Copied", `Copied JSON for ${state.selectedTickers.size} selected ETFs to clipboard.`);
+        } catch (err) {
+            console.error("Failed to copy JSON:", err);
+            announceExportStatus("Could not copy JSON to clipboard.");
+        }
+    }
+
+    async function exportSelectedScreenshot() {
+        const selected = getSelectedETFs();
+        if (selected.length === 0 || exportBusy) return;
+
+        const btn = document.getElementById("btnExport");
+        const labelEl = document.getElementById("exportBtnLabel");
+        exportBusy = true;
+        if (btn) btn.disabled = true;
+        if (labelEl) labelEl.textContent = "Capturing…";
+
+        const stage = document.createElement("div");
+        stage.className = "export-capture-stage";
+        stage.setAttribute("aria-hidden", "true");
+
+        try {
+            const card = document.createElement("div");
+            card.className = "export-capture-card";
+
+            const liveTable = document.getElementById("etfTable");
+            const tableClone = document.createElement("table");
+            tableClone.className = "etf-table";
+
+            const theadClone = liveTable.tHead.cloneNode(true);
+            for (const sortBtn of theadClone.querySelectorAll("button")) {
+                sortBtn.removeAttribute("commandfor");
+                sortBtn.removeAttribute("command");
+            }
+            tableClone.appendChild(theadClone);
+
+            const tbodyClone = document.createElement("tbody");
+            for (const etf of selected) {
+                const liveRow = ROW_MAP.get(etf.ticker);
+                if (!liveRow) continue;
+                const rowClone = liveRow.cloneNode(true);
+                rowClone.hidden = false;
+                rowClone.classList.remove("is-selected");
+                tbodyClone.appendChild(rowClone);
+            }
+            tableClone.appendChild(tbodyClone);
+            card.appendChild(tableClone);
+            stage.appendChild(card);
+            document.body.appendChild(stage);
+
+            if (document.fonts && document.fonts.ready) {
+                await document.fonts.ready;
+            }
+            await new Promise(resolve => requestAnimationFrame(resolve));
+
+            const { domToPng } = await loadModernScreenshot();
+            const bgColor = getComputedStyle(card).backgroundColor;
+            const dataUrl = await domToPng(card, {
+                scale: 2,
+                backgroundColor: bgColor
+            });
+
+            triggerDownload(dataUrl, `etf-dash-selected-${getExportFileStamp()}.png`);
+            flashExportFeedback("PNG saved", `Downloaded table screenshot for ${selected.length} selected ETFs.`);
+        } catch (err) {
+            console.error("Failed to capture table screenshot:", err);
+            announceExportStatus("Could not capture table screenshot.");
+            if (labelEl) labelEl.textContent = "Export";
+        } finally {
+            stage.remove();
+            exportBusy = false;
+            syncSelectedOnlyButton();
+            if (labelEl && !exportFeedbackTimer) {
+                labelEl.textContent = "Export";
+            }
+        }
+    }
+
+    function positionExportMenuFallback(trigger, menu) {
+        const rect = trigger.getBoundingClientRect();
+        const menuRect = menu.getBoundingClientRect();
+        const gap = 6;
+        const margin = 8;
+
+        let left = rect.right - menuRect.width;
+        left = Math.max(margin, Math.min(left, window.innerWidth - menuRect.width - margin));
+
+        let top = rect.bottom + gap;
+        if (top + menuRect.height > window.innerHeight - margin && rect.top - gap - menuRect.height >= margin) {
+            top = rect.top - gap - menuRect.height;
+        }
+        top = Math.max(margin, top);
+
+        menu.style.left = `${Math.round(left)}px`;
+        menu.style.top = `${Math.round(top)}px`;
+    }
+
+    function initExportMenu() {
+        const trigger = document.getElementById("btnExport");
+        const menu = document.getElementById("exportMenu");
+        if (!trigger || !menu) return;
+
+        const group = menu.querySelector('[focusgroup~="menu"]');
+        if (!group) return;
+
+        // Conditional Popover API polyfill for older browsers
+        if (!Object.hasOwn(HTMLElement.prototype, "popover")) {
+            import("https://unpkg.com/@oddbird/popover-polyfill@latest/dist/popover.min.js").catch(() => {});
+        }
+
+        // Invoker commands fallback: use popovertarget when commandfor is unsupported
+        if (!("commandForElement" in HTMLButtonElement.prototype)) {
+            trigger.setAttribute("popovertarget", "exportMenu");
+        }
+
+        const getMenuItems = () =>
+            Array.from(group.querySelectorAll("button.export-menu-item"))
+                .filter(item => !item.disabled && item.getAttribute("aria-disabled") !== "true");
+
+        // Focusgroup fallback for browsers without native focusgroup support
+        if (!("focusGroup" in HTMLElement.prototype)) {
+            group.setAttribute("role", "menu");
+            group.querySelectorAll("button:not([role])").forEach(item => {
+                item.setAttribute("role", "menuitem");
+            });
+            group.addEventListener("keydown", event => {
+                if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+                const items = getMenuItems();
+                const current = items.indexOf(document.activeElement);
+                if (current < 0 || items.length === 0) return;
+                const next = event.key === "Home"
+                    ? 0
+                    : event.key === "End"
+                        ? items.length - 1
+                        : (current + (event.key === "ArrowUp" ? -1 : 1) + items.length) % items.length;
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                items[next].focus({ preventScroll: true });
+            }, true);
+        }
+
+        const supportsAnchorPos = typeof CSS !== "undefined" && typeof CSS.supports === "function"
+            && CSS.supports("position-area: block-end");
+
+        let pointerPressed = false;
+        let enterOnOpen = false;
+
+        trigger.addEventListener("pointerdown", () => {
+            pointerPressed = true;
+        });
+
+        trigger.addEventListener("click", () => {
+            if (!pointerPressed) {
+                enterOnOpen = true;
+            }
+        });
+
+        trigger.addEventListener("keydown", event => {
+            if (event.key === "ArrowDown") {
+                event.preventDefault();
+                if (menu.matches(":popover-open")) {
+                    const first = getMenuItems()[0];
+                    if (first) first.focus({ preventScroll: true });
+                } else {
+                    enterOnOpen = true;
+                    trigger.click();
+                }
+            }
+        });
+
+        menu.addEventListener("toggle", event => {
+            const isOpen = event.newState === "open";
+            trigger.setAttribute("aria-expanded", String(isOpen));
+            if (isOpen) {
+                if (!supportsAnchorPos) {
+                    positionExportMenuFallback(trigger, menu);
+                }
+                if (enterOnOpen) {
+                    const first = getMenuItems()[0];
+                    if (first) first.focus({ preventScroll: true });
+                } else if (pointerPressed) {
+                    trigger.focus({ preventScroll: true });
+                }
+            }
+            pointerPressed = false;
+            enterOnOpen = false;
+        });
+
+        // Hover follows focus on menu items
+        group.addEventListener("pointermove", event => {
+            const item = event.target.closest("button.export-menu-item");
+            if (!item || item.disabled || document.activeElement === item) return;
+            item.focus({ preventScroll: true });
+        });
+
+        // Escape & Tab handling inside menu
+        menu.addEventListener("keydown", event => {
+            if (event.key === "Escape") {
+                event.preventDefault();
+                event.stopPropagation();
+                if (menu.matches(":popover-open")) {
+                    menu.hidePopover();
+                }
+                trigger.focus({ preventScroll: true });
+            } else if (event.key === "Tab") {
+                if (menu.matches(":popover-open")) {
+                    menu.hidePopover();
+                }
+            }
+        });
+
+        // Close when focus moves outside trigger and menu
+        document.addEventListener("focusin", event => {
+            if (!menu.matches(":popover-open")) return;
+            if (!menu.contains(event.target) && event.target !== trigger) {
+                menu.hidePopover();
+            }
+        });
+
+        // Menu item activation
+        group.addEventListener("click", event => {
+            const item = event.target.closest("button.export-menu-item");
+            if (!item || item.disabled) return;
+            const action = item.dataset.export;
+            if (menu.matches(":popover-open")) {
+                menu.hidePopover();
+            }
+            trigger.focus({ preventScroll: true });
+            if (action === "screenshot") {
+                exportSelectedScreenshot();
+            } else if (action === "json") {
+                exportSelectedJSON();
+            } else if (action === "copy") {
+                copySelectedJSON();
+            }
+        });
     }
 
     /* ======================================================================
@@ -1238,6 +1640,7 @@
                         selectionChanged = true;
                     }
                 }
+                reconcileSelectedOnly();
                 syncFilterControlsUI();
                 savePrefs();
                 renderCategoryFilters();
@@ -1303,47 +1706,23 @@
         // Top 5 / Bottom 5 / Clear
         document.getElementById("btnTop5").addEventListener("click", () => {
             state.selectedTickers = new Set(getTopTickers("best", 5));
-            savePrefs();
-            renderChart();
-            if (state.selectedOnly) {
-                applyFilterAndSort();
-            } else {
-                updateRowSelectionStyles();
-            }
+            onSelectionChanged();
         });
 
         document.getElementById("btnBottom5").addEventListener("click", () => {
             state.selectedTickers = new Set(getTopTickers("worst", 5));
-            savePrefs();
-            renderChart();
-            if (state.selectedOnly) {
-                applyFilterAndSort();
-            } else {
-                updateRowSelectionStyles();
-            }
+            onSelectionChanged();
         });
 
         document.getElementById("btnSelectAll").addEventListener("click", () => {
             const visible = ETF_DATA.filter(matchesFilters);
             state.selectedTickers = new Set(visible.map(e => e.ticker));
-            savePrefs();
-            renderChart();
-            if (state.selectedOnly) {
-                applyFilterAndSort();
-            } else {
-                updateRowSelectionStyles();
-            }
+            onSelectionChanged();
         });
 
         document.getElementById("btnClear").addEventListener("click", () => {
             state.selectedTickers.clear();
-            savePrefs();
-            renderChart();
-            if (state.selectedOnly) {
-                applyFilterAndSort();
-            } else {
-                updateRowSelectionStyles();
-            }
+            onSelectionChanged();
         });
 
         // Clear line highlight on Escape
@@ -1365,6 +1744,9 @@
                 button.addEventListener("click", () => sortByHeaderButton(button));
             }
         }
+
+        // Export selected ETFs dropdown menu
+        initExportMenu();
     }
 
     async function loadData() {
@@ -1388,6 +1770,7 @@
                     : [FAVORITES_CATEGORY, ...rawCategories];
             }
             TRADING_DATES = payload.dates || [];
+            DATA_LAST_TRADING_DATE = payload.last_trading_date || "";
             const idx1W = getStartIndex("1W");
             const idx3M = getStartIndex("3M");
             const idx6M = getStartIndex("6M");
