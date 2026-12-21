@@ -12,12 +12,20 @@
     const DARK_MQL = window.matchMedia("(prefers-color-scheme: dark)");
 
     const LINE_COLORS = [
-        "#2962ff", "#089981", "#f23645", "#ff9800", "#ab47bc",
-        "#26c6da", "#ec407a", "#d4e157", "#5c6bc0", "#ffa726",
-        "#66bb6a", "#29b6f6", "#ef5350", "#8d6e63", "#7e57c2"
+        "#2962ff", // cobalt blue
+        "#f97316", // vivid orange
+        "#089981", // emerald teal
+        "#e11d48", // crimson
+        "#a855f7", // purple
+        "#0891b2", // cyan
+        "#ca8a04", // ochre gold
+        "#ec4899", // magenta pink
+        "#65a30d", // olive lime
+        "#6366f1", // indigo
+        "#b45309", // burnt sienna
+        "#64748b"  // slate
     ];
 
-    const DEFAULT_SELECTED = ["SMH", "XLK", "XLE", "URA", "GLD"];
     const COLLATOR = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
 
     let CATEGORIES = ["All"];
@@ -25,6 +33,7 @@
     let ETF_DATA = [];
     const ETF_MAP = new Map();
     const ROW_MAP = new Map();
+    const TICKER_COLOR_SLOTS = new Map();
 
     const state = {
         theme: "auto", // 'auto' | 'light' | 'dark'
@@ -143,11 +152,40 @@
         }
     }
 
+    function syncTickerColors() {
+        for (const ticker of Array.from(TICKER_COLOR_SLOTS.keys())) {
+            if (!state.selectedTickers.has(ticker)) {
+                TICKER_COLOR_SLOTS.delete(ticker);
+            }
+        }
+
+        const usage = new Array(LINE_COLORS.length).fill(0);
+        for (const slot of TICKER_COLOR_SLOTS.values()) {
+            usage[slot] += 1;
+        }
+
+        for (const ticker of state.selectedTickers) {
+            if (TICKER_COLOR_SLOTS.has(ticker)) continue;
+            let bestSlot = 0;
+            for (let i = 1; i < usage.length; i++) {
+                if (usage[i] < usage[bestSlot]) {
+                    bestSlot = i;
+                }
+            }
+            TICKER_COLOR_SLOTS.set(ticker, bestSlot);
+            usage[bestSlot] += 1;
+        }
+    }
+
+    function getTickerColor(ticker) {
+        const slot = TICKER_COLOR_SLOTS.get(ticker);
+        return LINE_COLORS[slot !== undefined ? slot : 0];
+    }
+
     function applyHighlightsToChart() {
         if (chartInstance) {
             for (const ds of chartInstance.data.datasets) {
-                const etf = ETF_MAP.get(ds.label);
-                if (etf) applyDatasetHighlight(ds, etf.color);
+                applyDatasetHighlight(ds, getTickerColor(ds.label));
             }
             chartInstance.update("none");
             if (chartInstance.tooltip && chartInstance.tooltip.opacity > 0) {
@@ -198,8 +236,7 @@
 
         if (state.highlightedTickers.size > 0) {
             for (const ds of chartInstance.data.datasets) {
-                const etf = ETF_MAP.get(ds.label);
-                if (etf) applyDatasetHighlight(ds, etf.color);
+                applyDatasetHighlight(ds, getTickerColor(ds.label));
             }
         }
 
@@ -268,9 +305,9 @@
         if (prefs && Array.isArray(prefs.selectedTickers)) {
             state.selectedTickers = new Set(prefs.selectedTickers.filter(t => ETF_MAP.has(t)));
         } else {
-            const availableDefaults = DEFAULT_SELECTED.filter(t => ETF_MAP.has(t));
+            const topDefaults = getTopTickers("best", 5);
             state.selectedTickers = new Set(
-                availableDefaults.length > 0 ? availableDefaults : ETF_DATA.slice(0, 5).map(e => e.ticker)
+                topDefaults.length > 0 ? topDefaults : ETF_DATA.slice(0, 5).map(e => e.ticker)
             );
         }
 
@@ -445,6 +482,9 @@
 
     function renderCategoryFilters() {
         const container = document.getElementById("categoryFilters");
+        const focusedCat = container.contains(document.activeElement)
+            ? document.activeElement.dataset?.cat || null
+            : null;
         const favCount = countMarketFavorites();
         container.innerHTML = CATEGORIES.map(cat => {
             const active = state.category === cat;
@@ -479,12 +519,27 @@
                 applyFilterAndSort();
             });
         });
+
+        if (focusedCat) {
+            const match = container.querySelector(`.pill-btn[data-cat="${CSS.escape(focusedCat)}"]`);
+            if (match) match.focus({ preventScroll: true });
+        }
     }
 
     function renderActiveChips() {
         const container = document.getElementById("activeChips");
+        const activeEl = container.contains(document.activeElement) ? document.activeElement : null;
+        const focusedHighlight = activeEl?.dataset?.highlight || null;
+        const removeButtonsBefore = activeEl?.dataset?.remove
+            ? Array.from(container.querySelectorAll("[data-remove]"))
+            : null;
+        const focusedRemoveIdx = removeButtonsBefore ? removeButtonsBefore.indexOf(activeEl) : -1;
+
         if (state.selectedTickers.size === 0) {
             container.innerHTML = `<span class="chips-empty">No ETFs selected. Click a row in the table to add one.</span>`;
+            if (activeEl) {
+                document.getElementById("btnTop5")?.focus({ preventScroll: true });
+            }
             return;
         }
 
@@ -499,10 +554,11 @@
             const hlCls = hasHighlight
                 ? (isHighlighted ? " is-highlighted" : " is-dimmed")
                 : "";
+            const color = getTickerColor(ticker);
             return `
-                <div class="chip-btn${hlCls}" style="--chip-color: ${etf.color}">
+                <div class="chip-btn${hlCls}" style="--chip-color: ${color}">
                     <button type="button" data-highlight="${ticker}" aria-pressed="${isHighlighted}" class="chip-select" title="Click to focus · Shift/Ctrl+Click to multi-select">
-                        <span class="chip-dot" style="background-color: ${etf.color}"></span>
+                        <span class="chip-dot" style="background-color: ${color}"></span>
                         <span class="chip-ticker">${ticker}</span>
                         <span class="chip-ret ${retCls}">${formatPct(periodRet)}</span>
                     </button>
@@ -521,6 +577,16 @@
         container.querySelectorAll("[data-remove]").forEach(btn => {
             btn.addEventListener("click", () => toggleTicker(btn.dataset.remove));
         });
+
+        if (focusedHighlight) {
+            const match = container.querySelector(`[data-highlight="${CSS.escape(focusedHighlight)}"]`);
+            if (match) match.focus({ preventScroll: true });
+        } else if (focusedRemoveIdx >= 0) {
+            const nextButtons = container.querySelectorAll("[data-remove]");
+            if (nextButtons.length > 0) {
+                nextButtons[Math.min(focusedRemoveIdx, nextButtons.length - 1)].focus({ preventScroll: true });
+            }
+        }
     }
 
     const TOOLTIP_MIN_SIDE_COUNT = 5;
@@ -553,8 +619,7 @@
     function renderTooltipRow(dp, { isFocused = false, isHovered = false, isDimmed = false } = {}) {
         const ticker = dp.dataset.label;
         const val = dp.parsed.y;
-        const etf = ETF_MAP.get(ticker);
-        const color = etf ? etf.color : dp.dataset.borderColor;
+        const color = TICKER_COLOR_SLOTS.has(ticker) ? getTickerColor(ticker) : dp.dataset.borderColor;
         const cls = [
             "chart-tooltip-row",
             isFocused ? "is-focused" : "",
@@ -717,6 +782,8 @@
             state.hoveredTicker = null;
         }
 
+        syncTickerColors();
+
         const startIdx = getStartIndex(state.timeframe);
         const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
         const labels = TRADING_DATES.slice(startIdx).map(d => {
@@ -728,20 +795,21 @@
             .map(ticker => ETF_MAP.get(ticker))
             .filter(Boolean)
             .map(etf => {
+                const color = getTickerColor(etf.ticker);
                 const base = etf.prices[startIdx];
                 const data = etf.prices.slice(startIdx).map(p => Number((((p / base) - 1) * 100).toFixed(2)));
                 const ds = {
                     label: etf.ticker,
                     data,
-                    borderColor: etf.color,
-                    backgroundColor: etf.color,
+                    borderColor: color,
+                    backgroundColor: color,
                     borderWidth: 2,
                     pointRadius: 0,
                     pointHoverRadius: 4,
                     tension: 0.15,
                     order: 0
                 };
-                applyDatasetHighlight(ds, etf.color);
+                applyDatasetHighlight(ds, color);
                 return ds;
             });
 
@@ -837,6 +905,21 @@
         return state.market === "ALL" || (etf.market || "US") === state.market;
     }
 
+    function getPeriodReturn(etf, startIdx) {
+        const startPrice = etf.prices?.[startIdx];
+        return startPrice ? (etf.lastPrice / startPrice) - 1 : null;
+    }
+
+    function getTopTickers(direction = "best", count = 5) {
+        const startIdx = getStartIndex(state.timeframe);
+        const pool = ETF_DATA.filter(etf => matchesMarket(etf) && getPeriodReturn(etf, startIdx) !== null);
+        const sorted = [...pool].sort((a, b) => {
+            const diff = getPeriodReturn(b, startIdx) - getPeriodReturn(a, startIdx);
+            return direction === "worst" ? -diff : diff;
+        });
+        return sorted.slice(0, count).map(e => e.ticker);
+    }
+
     function matchesFilters(etf) {
         if (!matchesMarket(etf)) return false;
         const q = state.search.trim().toLowerCase();
@@ -890,6 +973,7 @@
             const tr = document.createElement("tr");
             tr.dataset.ticker = etf.ticker;
             const isFav = state.favorites.has(etf.ticker);
+            const isSelected = state.selectedTickers.has(etf.ticker);
             const ext = getExternalInfo(etf);
             const isinTitle = etf.isin ? `ISIN: ${etf.isin}` : "";
             const extTitle = `Open on ${ext.provider}${etf.isin ? ` · ISIN: ${etf.isin}` : ""}`;
@@ -910,7 +994,13 @@
                 </td>
                 <td class="td-ticker">
                     <div class="ticker-cell">
-                        <span class="ticker-code"${isinTitle ? ` title="${isinTitle}"` : ""}>${etf.ticker}</span>
+                        <button
+                            type="button"
+                            class="ticker-code ticker-toggle"
+                            aria-pressed="${isSelected}"
+                            aria-label="${etf.ticker} — ${etf.name}"
+                            ${isinTitle ? `title="${isinTitle}"` : ""}
+                        >${etf.ticker}</button>
                         <a
                             class="ticker-ext-link"
                             href="${ext.url}"
@@ -943,6 +1033,12 @@
             favBtn.addEventListener("click", e => {
                 e.stopPropagation();
                 toggleFavorite(etf.ticker);
+            });
+
+            const tickerBtn = tr.querySelector(".ticker-toggle");
+            tickerBtn.addEventListener("click", e => {
+                e.stopPropagation();
+                toggleTicker(etf.ticker);
             });
 
             const extLink = tr.querySelector(".ticker-ext-link");
@@ -993,6 +1089,10 @@
             if (!tr) continue;
             const isSelected = state.selectedTickers.has(etf.ticker);
             tr.classList.toggle("is-selected", isSelected);
+            const tickerBtn = tr.querySelector(".ticker-toggle");
+            if (tickerBtn) {
+                tickerBtn.setAttribute("aria-pressed", String(isSelected));
+            }
         }
     }
 
@@ -1164,20 +1264,14 @@
 
         // Top 5 / Bottom 5 / Clear
         document.getElementById("btnTop5").addEventListener("click", () => {
-            const startIdx = getStartIndex(state.timeframe);
-            const pool = ETF_DATA.filter(matchesMarket);
-            const sorted = [...pool].sort((a, b) => ((b.lastPrice / b.prices[startIdx]) - 1) - ((a.lastPrice / a.prices[startIdx]) - 1));
-            state.selectedTickers = new Set(sorted.slice(0, 5).map(e => e.ticker));
+            state.selectedTickers = new Set(getTopTickers("best", 5));
             savePrefs();
             renderChart();
             updateRowSelectionStyles();
         });
 
         document.getElementById("btnBottom5").addEventListener("click", () => {
-            const startIdx = getStartIndex(state.timeframe);
-            const pool = ETF_DATA.filter(matchesMarket);
-            const sorted = [...pool].sort((a, b) => ((a.lastPrice / a.prices[startIdx]) - 1) - ((b.lastPrice / b.prices[startIdx]) - 1));
-            state.selectedTickers = new Set(sorted.slice(0, 5).map(e => e.ticker));
+            state.selectedTickers = new Set(getTopTickers("worst", 5));
             savePrefs();
             renderChart();
             updateRowSelectionStyles();
@@ -1243,7 +1337,7 @@
             const idx1W = getStartIndex("1W");
             const idx3M = getStartIndex("3M");
             const idx6M = getStartIndex("6M");
-            ETF_DATA = (payload.etfs || []).map((etf, idx) => {
+            ETF_DATA = (payload.etfs || []).map(etf => {
                 const prices = etf.prices || [];
                 const last = etf.lastPrice;
                 const ret1W = typeof etf.ret1W === "number"
@@ -1261,8 +1355,7 @@
                     ret1W,
                     ret3M,
                     ret6M,
-                    momentum,
-                    color: LINE_COLORS[idx % LINE_COLORS.length]
+                    momentum
                 };
             });
 

@@ -7,6 +7,18 @@
 
 Interactive vanilla HTML, CSS, and JavaScript dashboard (with **Auto / Light / Dark** theme) to compare the daily performance of **69 ETFs** (**35 US** + **34 European UCITS ETFs & Physical ETCs** across major indices, the 11 S&P 500 sectors, and thematic niches), automatically updated every trading day via GitHub Actions and hosted for free on GitHub Pages.
 
+## Screenshots
+
+<p align="center">
+  <img src="./docs/v1.0.0-chart.jpg" alt="Interactive normalized return chart with docked tooltip — v1.0.0 with simulated data" width="32%" />
+  <img src="./docs/v1.0.0-chart-focus.jpg" alt="Focused chart line with dimmed comparison series — v1.0.0 with simulated data" width="32%" />
+  <img src="./docs/v1.0.0-table.jpg" alt="Sortable ETF heatmap table — v1.0.0 with simulated data" width="32%" />
+</p>
+
+<p align="center">
+  <em>v1.0.0 — Screenshots shown with fake / simulated demo data for illustration purposes.</em>
+</p>
+
 ## Features
 
 - **Auto / Light / Dark theme** built with `color-scheme` and `light-dark()`, persisted in `localStorage`, synced across tabs, and reflected live in the Chart.js canvas.
@@ -20,18 +32,6 @@ Interactive vanilla HTML, CSS, and JavaScript dashboard (with **Auto / Light / D
 - **External ETF profiles & ISIN:** Each ticker includes an external link icon (`↗`) opening its full fund profile on **Yahoo Finance** (US ETFs) or **justETF** (EU UCITS ETFs & ETCs via ISIN), with the ISIN shown on hover and searchable from the quick search box.
 - **Sortable Heatmap table** showing `1D %`, `1W %`, `1M %`, `3M %`, `6M %`, `1Y %` returns, current streak, a multi-timeframe **Momentum** regime badge (`Strong Bull` / `Bull` / `Neutral` / `Bear` / `Strong Bear`), and momentum-colored 12-month inline SVG sparklines.
 - **Automated daily updates & deployment** Monday–Friday after US market close (`22:30 UTC`) using `yfinance` and `actions/deploy-pages`.
-
-## Project Structure
-
-- `index.html`: Semantic markup, FOUC-prevention theme script, and layout.
-- `styles.css`: Vanilla CSS with `light-dark()` tokens, responsive layout, custom scrollbars, and sortable header indicators.
-- `app.js`: Vanilla JS state management, `localStorage` persistence, Chart.js rendering, filtering, sorting, and SVG sparklines.
-- `favicon.svg`: SVG app icon.
-- `update_data.py`: Python script that fetches adjusted daily closing prices for the last 12 months (~252 sessions) and writes `data.json`.
-- `data.json`: Generated dataset with trading dates, prices, returns, and streaks.
-- `dev.sh`: Local development server script (with optional `--update` flag).
-- `requirements.txt`: Python dependencies (`yfinance`, `pandas`).
-- `.github/workflows/update.yml`: GitHub Actions workflow (`main` only) that updates `data.json` on schedule/manual runs and deploys the static site to GitHub Pages.
 
 ## Tracked ETFs (69)
 
@@ -78,7 +78,7 @@ Hovering over any Momentum badge displays the exact numeric score and horizon we
 ## Customization
 
 - **Add or remove ETFs / categories:** Edit `CATEGORIES` and `ETF_DEFINITIONS` in `update_data.py`, then re-run `python update_data.py` to regenerate `data.json`.
-- **Change default charted ETFs:** Update `DEFAULT_SELECTED` in `app.js` (used on first visit when no `localStorage` preference exists).
+- **Default charted ETFs:** On first visit (when no `localStorage` preference exists), the dashboard automatically selects the top 5 best-performing ETFs in the default market (`US`) for the active timeframe (`1Y`).
 
 ## Data Format (`data.json`)
 
@@ -87,7 +87,7 @@ Hovering over any Momentum badge displays the exact numeric score and horizon we
   "updated_at": "2026-12-20T23:14:26Z",
   "last_trading_date": "2026-12-18",
   "sessions": 252,
-  "categories": ["All", "11 Sectors", "..."],
+  "categories": ["All", "Indices", "11 Sectors", "..."],
   "dates": ["2025-12-19", "..."],
   "etfs": [
     {
@@ -136,6 +136,12 @@ Open `http://localhost:8000` in your browser. `./dev.sh` automatically creates `
 1. Push the repository to the `main` branch on GitHub (and make sure `main` is the repository's default branch).
 2. Go to **Settings → Pages** and set **Source** to **GitHub Actions**.
 3. Every push to `main` deploys the static site (`index.html`, `styles.css`, `app.js`, `data.json`, `favicon.svg`, `.nojekyll`), and every Monday–Friday at `22:30 UTC` the workflow refreshes `data.json` and redeploys automatically. You can also trigger **Update ETF Data & Deploy Pages** manually from the **Actions** tab.
+
+## Disclaimer
+
+> **For informational and educational purposes only — not financial advice (NFA).**
+>
+> Market data is sourced from Yahoo Finance via `yfinance` and may be delayed, incomplete, or inaccurate. Past performance is not indicative of future results. Always do your own research or consult a qualified financial advisor before making investment decisions.
 
 ## License
 
