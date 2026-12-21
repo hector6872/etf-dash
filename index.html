@@ -93,19 +93,38 @@
             </div>
         </section>
 
-        <!-- 3. Filters & Selection -->
-        <section class="card controls-panel" aria-label="Filters and selection">
-            <div class="controls-row">
-                <div id="categoryFilters" class="category-list" role="group" aria-label="Filter by category"></div>
+        <!-- 3. Filters & Heatmap Table -->
+        <section class="card card--table">
+            <div class="controls-panel" role="region" aria-label="Filters and selection">
+                <div class="controls-row">
+                    <div id="categoryFilters" class="category-list" role="group" aria-label="Filter by category"></div>
+                </div>
 
-                <div class="chart-actions">
-                    <button type="button" id="btnTop5" class="btn btn--up">Top 5 Best</button>
-                    <button type="button" id="btnBottom5" class="btn btn--down">Top 5 Worst</button>
-                    <button type="button" id="btnClear" class="btn">Clear</button>
+                <div class="controls-row">
+                    <div class="chart-actions">
+                        <button type="button" id="btnTop5" class="btn btn--up">Top 5 Best</button>
+                        <button type="button" id="btnBottom5" class="btn btn--down">Top 5 Worst</button>
+                        <button type="button" id="btnSelectAll" class="btn">Select All</button>
+                        <button type="button" id="btnClear" class="btn">Clear</button>
+                    </div>
+
+                    <!-- Quick search -->
+                    <div class="search-box">
+                        <svg class="search-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                        </svg>
+                        <input
+                            id="searchInput"
+                            class="search-input"
+                            type="search"
+                            aria-label="Search ETF by ticker or name"
+                            placeholder="Search ticker or name..."
+                        >
+                    </div>
                 </div>
             </div>
 
-            <div class="controls-row">
+            <div class="table-header">
                 <div class="streak-controls">
                     <span class="streak-label">
                         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -134,32 +153,8 @@
                     <button type="button" id="btnPlotFiltered" class="btn btn--accent">Plot filtered</button>
                 </div>
             </div>
-        </section>
 
-        <!-- 4. Heatmap Table -->
-        <section class="card card--table">
-            <div class="table-header">
-                <div class="table-header-title">
-                    <h2 id="tableHeading" class="section-title">Sectors &amp; Themes Heatmap</h2>
-                    <span id="tableCount" class="table-count">Loading...</span>
-                </div>
-
-                <!-- Quick search -->
-                <div class="search-box">
-                    <svg class="search-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-                    </svg>
-                    <input
-                        id="searchInput"
-                        class="search-input"
-                        type="search"
-                        aria-label="Search ETF by ticker or name"
-                        placeholder="Search ticker or name (e.g. SMH, Gold)..."
-                    >
-                </div>
-            </div>
-
-            <div class="table-scroller" role="region" aria-labelledby="tableHeading" tabindex="0">
+            <div class="table-scroller" role="region" aria-label="ETF performance heatmap" tabindex="0">
                 <table id="etfTable" class="etf-table">
                     <caption class="sr-only">Daily, monthly, annual performance and streak heatmap for US ETFs</caption>
                     <thead>
@@ -213,6 +208,9 @@
             </div>
             <div id="emptyState" hidden class="empty-state">
                 No ETFs match your search or selected streak filter.
+            </div>
+            <div class="table-footer">
+                <span id="tableCount" class="table-count">Loading...</span>
             </div>
             <div id="sortStatus" role="status" class="sr-only"></div>
         </section>

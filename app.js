@@ -804,6 +804,14 @@
             updateRowSelectionStyles();
         });
 
+        document.getElementById("btnSelectAll").addEventListener("click", () => {
+            const visible = ETF_DATA.filter(matchesFilters);
+            state.selectedTickers = new Set(visible.map(e => e.ticker));
+            savePrefs();
+            renderChart();
+            updateRowSelectionStyles();
+        });
+
         document.getElementById("btnClear").addEventListener("click", () => {
             state.selectedTickers.clear();
             savePrefs();
