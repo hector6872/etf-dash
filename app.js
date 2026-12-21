@@ -400,18 +400,28 @@
             if (!etf) return "";
             const periodRet = ((etf.lastPrice / etf.prices[startIdx]) - 1) * 100;
             const retCls = periodRet >= 0 ? "chip-ret--up" : "chip-ret--down";
+            const isHighlighted = state.highlightedTicker === ticker;
             const hlCls = state.highlightedTicker
-                ? (state.highlightedTicker === ticker ? " is-highlighted" : " is-dimmed")
+                ? (isHighlighted ? " is-highlighted" : " is-dimmed")
                 : "";
             return `
-                <button type="button" data-remove="${ticker}" aria-label="Remove ${ticker} from chart" class="chip-btn${hlCls}" style="--chip-color: ${etf.color}">
-                    <span class="chip-dot" style="background-color: ${etf.color}"></span>
-                    <span class="chip-ticker">${ticker}</span>
-                    <span class="chip-ret ${retCls}">${formatPct(periodRet)}</span>
-                    <span class="chip-remove" aria-hidden="true">&times;</span>
-                </button>
+                <div class="chip-btn${hlCls}" style="--chip-color: ${etf.color}">
+                    <button type="button" data-highlight="${ticker}" aria-pressed="${isHighlighted}" class="chip-select">
+                        <span class="chip-dot" style="background-color: ${etf.color}"></span>
+                        <span class="chip-ticker">${ticker}</span>
+                        <span class="chip-ret ${retCls}">${formatPct(periodRet)}</span>
+                    </button>
+                    <button type="button" data-remove="${ticker}" aria-label="Remove ${ticker} from chart" class="chip-remove">&times;</button>
+                </div>
             `;
         }).join("");
+
+        container.querySelectorAll("[data-highlight]").forEach(btn => {
+            btn.addEventListener("click", () => {
+                const t = btn.dataset.highlight;
+                setHighlightedTicker(state.highlightedTicker === t ? null : t);
+            });
+        });
 
         container.querySelectorAll("[data-remove]").forEach(btn => {
             btn.addEventListener("click", () => toggleTicker(btn.dataset.remove));
