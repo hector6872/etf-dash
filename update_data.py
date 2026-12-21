@@ -16,6 +16,7 @@ import yfinance as yf
 
 CATEGORIES = [
     "All",
+    "Indices",
     "11 Sectors",
     "Tech & Future",
     "Defense & Space",
@@ -24,6 +25,13 @@ CATEGORIES = [
 ]
 
 ETF_DEFINITIONS = [
+    # Major Indices
+    {"ticker": "SPY", "name": "S&P 500", "category": "Indices"},
+    {"ticker": "QQQ", "name": "Nasdaq 100", "category": "Indices"},
+    {"ticker": "DIA", "name": "Dow Jones 30", "category": "Indices"},
+    {"ticker": "IWM", "name": "Russell 2000 (Small Cap)", "category": "Indices"},
+    {"ticker": "VTI", "name": "US Total Market", "category": "Indices"},
+    {"ticker": "VT", "name": "Total World Stock", "category": "Indices"},
     # 11 S&P 500 Sectors
     {"ticker": "XLK", "name": "Technology (SPDR)", "category": "11 Sectors"},
     {"ticker": "XLF", "name": "Financials (SPDR)", "category": "11 Sectors"},
