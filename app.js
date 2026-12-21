@@ -3,6 +3,7 @@
 
     const THEME_KEY = "color-scheme";
     const PREFS_KEY = "etf-dash:prefs:v1";
+    const FAVORITES_CATEGORY = "Favorites";
     const VALID_TIMEFRAMES = new Set(["1W", "1M", "3M", "6M", "YTD", "1Y"]);
     const VALID_MARKETS = new Set(["US", "EU", "ALL"]);
     const VALID_STREAK_DIRS = new Set(["all", "up", "down"]);
@@ -34,6 +35,7 @@
         streakDir: "all", // 'all' | 'up' | 'down'
         streakMin: 2,
         selectedTickers: new Set(),
+        favorites: new Set(),
         highlightedTickers: new Set(),
         hoveredTicker: null,
         sortKey: "ret1Y",
@@ -223,6 +225,7 @@
         try {
             const payload = {
                 selectedTickers: Array.from(state.selectedTickers),
+                favorites: Array.from(state.favorites),
                 market: state.market,
                 category: state.category,
                 timeframe: state.timeframe,
@@ -269,6 +272,12 @@
             state.selectedTickers = new Set(
                 availableDefaults.length > 0 ? availableDefaults : ETF_DATA.slice(0, 5).map(e => e.ticker)
             );
+        }
+
+        if (prefs && Array.isArray(prefs.favorites)) {
+            state.favorites = new Set(prefs.favorites.filter(t => ETF_MAP.has(t)));
+        } else {
+            state.favorites = new Set();
         }
     }
 
@@ -396,10 +405,36 @@
        Rendering
        ====================================================================== */
 
+    function countMarketFavorites() {
+        let count = 0;
+        for (const ticker of state.favorites) {
+            const etf = ETF_MAP.get(ticker);
+            if (etf && matchesMarket(etf)) count++;
+        }
+        return count;
+    }
+
     function renderCategoryFilters() {
         const container = document.getElementById("categoryFilters");
+        const favCount = countMarketFavorites();
         container.innerHTML = CATEGORIES.map(cat => {
             const active = state.category === cat;
+            if (cat === FAVORITES_CATEGORY) {
+                const cls = [
+                    "pill-btn",
+                    "pill-btn--fav",
+                    active ? "is-active" : "",
+                    favCount > 0 ? "has-favs" : ""
+                ].filter(Boolean).join(" ");
+                return `
+                    <button type="button" data-cat="${cat}" aria-pressed="${active}" class="${cls}">
+                        <svg class="star-svg" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                        </svg>
+                        ${cat}${favCount > 0 ? `<span class="pill-count">${favCount}</span>` : ""}
+                    </button>
+                `;
+            }
             return `
                 <button type="button" data-cat="${cat}" aria-pressed="${active}" class="pill-btn${active ? " is-active" : ""}">
                     ${cat}
@@ -776,7 +811,11 @@
     function matchesFilters(etf) {
         if (!matchesMarket(etf)) return false;
         const q = state.search.trim().toLowerCase();
-        const matchCat = state.category === "All" || etf.category === state.category;
+        const matchCat = state.category === "All"
+            ? true
+            : state.category === FAVORITES_CATEGORY
+                ? state.favorites.has(etf.ticker)
+                : etf.category === state.category;
         const matchSearch = !q || etf.ticker.toLowerCase().includes(q) || etf.name.toLowerCase().includes(q);
         let matchStreak = true;
         if (state.streakDir === "up") {
@@ -805,7 +844,22 @@
         for (const etf of ETF_DATA) {
             const tr = document.createElement("tr");
             tr.dataset.ticker = etf.ticker;
+            const isFav = state.favorites.has(etf.ticker);
             tr.innerHTML = `
+                <td class="td-fav">
+                    <button
+                        type="button"
+                        class="fav-btn${isFav ? " is-active" : ""}"
+                        data-fav="${etf.ticker}"
+                        aria-pressed="${isFav}"
+                        aria-label="${isFav ? `Remove ${etf.ticker} from favorites` : `Add ${etf.ticker} to favorites`}"
+                        title="${isFav ? "Remove from favorites" : "Add to favorites"}"
+                    >
+                        <svg class="star-svg" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                        </svg>
+                    </button>
+                </td>
                 <td class="td-ticker">${etf.ticker}</td>
                 <td class="td-name">${etf.name}</td>
                 <td><span class="cat-badge">${etf.category}</span></td>
@@ -820,9 +874,46 @@
                 <td class="td-sparkline">${createSparklineSVG(etf.prices, etf.ret1Y >= 0)}</td>
             `;
 
+            const favBtn = tr.querySelector(".fav-btn");
+            favBtn.addEventListener("click", e => {
+                e.stopPropagation();
+                toggleFavorite(etf.ticker);
+            });
+
             tr.addEventListener("click", () => toggleTicker(etf.ticker));
             ROW_MAP.set(etf.ticker, tr);
             tbody.appendChild(tr);
+        }
+    }
+
+    function updateRowFavoriteStyles() {
+        for (const etf of ETF_DATA) {
+            const tr = ROW_MAP.get(etf.ticker);
+            if (!tr) continue;
+            const btn = tr.querySelector(".fav-btn");
+            if (!btn) continue;
+            const isFav = state.favorites.has(etf.ticker);
+            btn.classList.toggle("is-active", isFav);
+            btn.setAttribute("aria-pressed", String(isFav));
+            btn.setAttribute(
+                "aria-label",
+                isFav ? `Remove ${etf.ticker} from favorites` : `Add ${etf.ticker} to favorites`
+            );
+            btn.title = isFav ? "Remove from favorites" : "Add to favorites";
+        }
+    }
+
+    function toggleFavorite(ticker) {
+        if (state.favorites.has(ticker)) {
+            state.favorites.delete(ticker);
+        } else {
+            state.favorites.add(ticker);
+        }
+        savePrefs();
+        updateRowFavoriteStyles();
+        renderCategoryFilters();
+        if (state.category === FAVORITES_CATEGORY) {
+            applyFilterAndSort();
         }
     }
 
@@ -854,7 +945,14 @@
         }
 
         updateRowSelectionStyles();
-        document.getElementById("emptyState").hidden = visibleCount > 0;
+        const emptyStateEl = document.getElementById("emptyState");
+        if (visibleCount === 0) {
+            emptyStateEl.textContent =
+                state.category === FAVORITES_CATEGORY && countMarketFavorites() === 0
+                    ? "No favorite ETFs yet. Click the star next to any ETF to save it here."
+                    : "No ETFs match your search or selected filters.";
+        }
+        emptyStateEl.hidden = visibleCount > 0;
         document.getElementById("tableCount").textContent = `Showing ${visibleCount} ETF${visibleCount === 1 ? "" : "s"}`;
     }
 
@@ -919,6 +1017,7 @@
             } else if (e.key === PREFS_KEY && ETF_DATA.length > 0) {
                 applyStoredPrefs(loadStoredPrefs());
                 syncFilterControlsUI();
+                updateRowFavoriteStyles();
                 renderCategoryFilters();
                 applyFilterAndSort();
                 renderChart();
@@ -941,6 +1040,7 @@
                 }
                 syncFilterControlsUI();
                 savePrefs();
+                renderCategoryFilters();
                 applyFilterAndSort();
                 if (selectionChanged) renderChart();
             });
@@ -1058,7 +1158,17 @@
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             const payload = await res.json();
 
-            CATEGORIES = payload.categories || ["All"];
+            const rawCategories = Array.isArray(payload.categories) && payload.categories.length > 0
+                ? payload.categories
+                : ["All"];
+            if (rawCategories.includes(FAVORITES_CATEGORY)) {
+                CATEGORIES = [...rawCategories];
+            } else {
+                const allIdx = rawCategories.indexOf("All");
+                CATEGORIES = allIdx >= 0
+                    ? [...rawCategories.slice(0, allIdx + 1), FAVORITES_CATEGORY, ...rawCategories.slice(allIdx + 1)]
+                    : [FAVORITES_CATEGORY, ...rawCategories];
+            }
             TRADING_DATES = payload.dates || [];
             const idx1W = getStartIndex("1W");
             const idx3M = getStartIndex("3M");
