@@ -5,16 +5,17 @@
 [![Live Dashboard](https://img.shields.io/badge/dashboard-live-2962ff)](https://hector6872.github.io/etf-dash/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE.md)
 
-Interactive vanilla HTML, CSS, and JavaScript dashboard (with **Auto / Light / Dark** theme) to compare the daily performance of 35 US ETFs (major indices, the 11 S&P 500 sectors, and thematic niches), automatically updated every trading day via GitHub Actions and hosted for free on GitHub Pages.
+Interactive vanilla HTML, CSS, and JavaScript dashboard (with **Auto / Light / Dark** theme) to compare the daily performance of **69 ETFs** (**35 US** + **34 European UCITS ETFs & Physical ETCs** across major indices, the 11 S&P 500 sectors, and thematic niches), automatically updated every trading day via GitHub Actions and hosted for free on GitHub Pages.
 
 ## Features
 
 - **Auto / Light / Dark theme** built with `color-scheme` and `light-dark()`, persisted in `localStorage`, synced across tabs, and reflected live in the Chart.js canvas.
-- **Persistent selections** stored in `localStorage` (active ETFs, category, timeframe, streak filters, and table sort order).
-- **Normalized interactive chart (Base 0%)** powered by Chart.js with `1W`, `1M`, `3M`, `6M`, `1Y`, and `YTD` timeframes, plus quick actions (`Top 5 Best`, `Top 5 Worst`, `All`, `None`, `Plot filtered`).
+- **US / EU / All market switcher** to browse US-domiciled ETFs (USD), European UCITS ETFs & Physical ETCs (EUR/USD), or both together.
+- **Persistent selections** stored in `localStorage` (active ETFs, market, category, timeframe, streak filters, and table sort order).
+- **Normalized interactive chart (Base 0%)** powered by Chart.js with `1W`, `1M`, `3M`, `6M`, `1Y`, and `YTD` timeframes, plus quick actions (`Top 5 Best`, `Top 5 Worst`, `All`, `None`).
 - **Line focus & multi-select:** Click any chart line or active chip to focus it and dim the rest; use `Shift` / `Ctrl` / `Cmd` + click to highlight multiple lines at once; click without a modifier to switch focus to a single line, or click empty chart space / press `Esc` to clear.
 - **Non-blocking docked tooltip & crosshair:** Automatically docks to the opposite side of the cursor within the chart bounds so lines stay clickable, and switches to a full-height summary (pinned focused/hovered lines + at least the top 5 and bottom 5 performers) when many ETFs are plotted.
-- **Trend / streak filter** to surface ETFs with `≥ 2`, `3`, `4`, or `5` consecutive rising or falling sessions.
+- **Streak filter** (`All` / `Rising ▲` / `Falling ▼`) to surface ETFs with `≥ 2`, `3`, `4`, `5`, or `7` consecutive rising or falling sessions.
 - **Sortable Heatmap table** showing `1D %`, `1W %`, `1M %`, `3M %`, `6M %`, `1Y %` returns, current streak, and 12-month inline SVG sparklines.
 - **Automated daily updates & deployment** Monday–Friday after US market close (`22:30 UTC`) using `yfinance` and `actions/deploy-pages`.
 
@@ -23,21 +24,23 @@ Interactive vanilla HTML, CSS, and JavaScript dashboard (with **Auto / Light / D
 - `index.html`: Semantic markup, FOUC-prevention theme script, and layout.
 - `styles.css`: Vanilla CSS with `light-dark()` tokens, responsive layout, custom scrollbars, and sortable header indicators.
 - `app.js`: Vanilla JS state management, `localStorage` persistence, Chart.js rendering, filtering, sorting, and SVG sparklines.
+- `favicon.svg`: SVG app icon.
 - `update_data.py`: Python script that fetches adjusted daily closing prices for the last 12 months (~252 sessions) and writes `data.json`.
 - `data.json`: Generated dataset with trading dates, prices, returns, and streaks.
+- `dev.sh`: Local development server script (with optional `--update` flag).
 - `requirements.txt`: Python dependencies (`yfinance`, `pandas`).
 - `.github/workflows/update.yml`: GitHub Actions workflow (`main` only) that updates `data.json` on schedule/manual runs and deploys the static site to GitHub Pages.
 
-## Tracked ETFs (35)
+## Tracked ETFs (69)
 
-| Category | Tickers |
-| --- | --- |
-| **Indices** | `SPY`, `QQQ`, `DIA`, `IWM`, `VTI`, `VT` |
-| **11 Sectors** | `XLK`, `XLF`, `XLV`, `XLY`, `XLP`, `XLI`, `XLE`, `XLB`, `XLU`, `XLRE`, `XLC` |
-| **Tech & Future** | `SMH`, `HACK`, `AIQ`, `QTUM`, `IGV`, `BITQ` |
-| **Defense & Space** | `ITA`, `UFO`, `JETS` |
-| **Energy & Materials** | `URA`, `XOP`, `TAN`, `REMX`, `GLD`, `SLV` |
-| **Health & Consumer** | `XBI`, `XRT`, `KRE` |
+| Category | US (35) | EU UCITS / ETC (34) |
+| --- | --- | --- |
+| **Indices** | `SPY`, `QQQ`, `DIA`, `IWM`, `VTI`, `VT` | `SXR8`, `SXRV`, `SXRU`, `ZPRR`, `SXR4`, `SPYI` |
+| **11 Sectors** | `XLK`, `XLF`, `XLV`, `XLY`, `XLP`, `XLI`, `XLE`, `XLB`, `XLU`, `XLRE`, `XLC` | `ZPDT`, `ZPDF`, `ZPDH`, `ZPDD`, `ZPDS`, `ZPDI`, `ZPDE`, `ZPDM`, `ZPDU`, `IQQ7`, `ZPDK` |
+| **Tech & Future** | `SMH`, `HACK`, `AIQ`, `QTUM`, `IGV`, `BITQ` | `VVSM`, `USPY`, `XAIX`, `QUTM`, `WTEJ`, `DAVV` |
+| **Defense & Space** | `ITA`, `UFO`, `JETS` | `DFEN`, `JEDI`, `TRYP` |
+| **Energy & Materials** | `URA`, `XOP`, `TAN`, `REMX`, `GLD`, `SLV` | `URNU`, `IS0D`, `S0LR`, `VVMX`, `PPFB`, `PHAG` |
+| **Health & Consumer** | `XBI`, `XRT`, `KRE` | `2B70`, `IUS2` |
 
 ## Customization
 
@@ -58,6 +61,8 @@ Interactive vanilla HTML, CSS, and JavaScript dashboard (with **Auto / Light / D
       "ticker": "XLK",
       "name": "Technology (SPDR)",
       "category": "11 Sectors",
+      "market": "US",
+      "currency": "USD",
       "prices": [218.0, "..."],
       "lastPrice": 270.12,
       "ret1D": 0.85,
@@ -75,7 +80,7 @@ Interactive vanilla HTML, CSS, and JavaScript dashboard (with **Auto / Light / D
 ## Browser Persistence (`localStorage`)
 
 - `color-scheme`: Stores `"light"` or `"dark"`; removed when set to `Auto` (follows OS preference).
-- `etf-dash:prefs:v1`: Stores JSON with `selectedTickers`, `category`, `timeframe`, `streakDir`, `streakMin`, `sortKey`, and `sortDir`.
+- `etf-dash:prefs:v1`: Stores JSON with `selectedTickers`, `market`, `category`, `timeframe`, `streakDir`, `streakMin`, `sortKey`, and `sortDir`.
 
 ## Local Development
 
@@ -96,7 +101,7 @@ Open `http://localhost:8000` in your browser. `./dev.sh` automatically creates `
 
 1. Push the repository to the `main` branch on GitHub (and make sure `main` is the repository's default branch).
 2. Go to **Settings → Pages** and set **Source** to **GitHub Actions**.
-3. Every push to `main` deploys the static site (`index.html`, `styles.css`, `app.js`, `data.json`, `.nojekyll`), and every Monday–Friday at `22:30 UTC` the workflow refreshes `data.json` and redeploys automatically. You can also trigger **Update ETF Data & Deploy Pages** manually from the **Actions** tab.
+3. Every push to `main` deploys the static site (`index.html`, `styles.css`, `app.js`, `data.json`, `favicon.svg`, `.nojekyll`), and every Monday–Friday at `22:30 UTC` the workflow refreshes `data.json` and redeploys automatically. You can also trigger **Update ETF Data & Deploy Pages** manually from the **Actions** tab.
 
 ## License
 

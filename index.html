@@ -168,13 +168,6 @@
 
             <div class="table-header">
                 <div class="streak-controls">
-                    <span class="streak-label">
-                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
-                        </svg>
-                        Trend (streak):
-                    </span>
-
                     <div class="segmented segmented--inset" id="streakDirFilters" role="group" aria-label="Streak direction">
                         <button type="button" data-dir="all" class="seg-btn sdir-btn is-active" aria-pressed="true">All</button>
                         <button type="button" data-dir="up" class="seg-btn seg-btn--up sdir-btn" aria-pressed="false">Rising ▲</button>
@@ -182,17 +175,12 @@
                     </div>
 
                     <div class="streak-min-group" id="streakMinFilters" role="group" aria-label="Minimum consecutive days">
-                        <span class="streak-min-label">Min.:</span>
                         <button type="button" data-min="2" class="min-btn smin-btn is-active" aria-pressed="true">≥ 2d</button>
                         <button type="button" data-min="3" class="min-btn smin-btn" aria-pressed="false">≥ 3d</button>
                         <button type="button" data-min="4" class="min-btn smin-btn" aria-pressed="false">≥ 4d</button>
                         <button type="button" data-min="5" class="min-btn smin-btn" aria-pressed="false">≥ 5d</button>
+                        <button type="button" data-min="7" class="min-btn smin-btn" aria-pressed="false">≥ 7d</button>
                     </div>
-                </div>
-
-                <div class="streak-actions">
-                    <span id="streakCountBadge" class="count-badge">—</span>
-                    <button type="button" id="btnPlotFiltered" class="btn btn--accent">Plot filtered</button>
                 </div>
             </div>
 

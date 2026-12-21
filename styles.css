@@ -536,38 +536,17 @@ input:focus-visible,
     color: #ffffff;
 }
 
-.streak-controls,
-.streak-actions {
+.streak-controls {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.75rem;
 }
 
-.streak-label {
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--text-strong);
-    display: inline-flex;
-    align-items: center;
-    gap: 0.375rem;
-}
-
-.streak-label svg {
-    width: 0.875rem;
-    height: 0.875rem;
-    color: var(--accent);
-}
-
 .streak-min-group {
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
-}
-
-.streak-min-label {
-    font-size: 0.6875rem;
-    color: var(--muted);
 }
 
 .min-btn {
@@ -591,16 +570,6 @@ input:focus-visible,
     color: var(--text-strong);
 }
 
-.count-badge {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    padding: 0.25rem 0.625rem;
-    border-radius: 9999px;
-    background: var(--surface-inset);
-    border: 1px solid var(--border);
-    color: var(--text);
-}
-
 /* Action buttons */
 .btn {
     padding: 0.375rem 0.75rem;
@@ -615,17 +584,6 @@ input:focus-visible,
 
 .btn:hover {
     color: var(--text-strong);
-}
-
-.btn--accent {
-    background: var(--accent-soft);
-    border-color: var(--accent-border);
-    color: var(--accent-text);
-}
-
-.btn--accent:hover {
-    background: var(--accent-soft-hover);
-    color: var(--accent-text);
 }
 
 .btn--up {

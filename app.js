@@ -6,7 +6,7 @@
     const VALID_TIMEFRAMES = new Set(["1W", "1M", "3M", "6M", "YTD", "1Y"]);
     const VALID_MARKETS = new Set(["US", "EU", "ALL"]);
     const VALID_STREAK_DIRS = new Set(["all", "up", "down"]);
-    const VALID_STREAK_MINS = new Set([2, 3, 4, 5]);
+    const VALID_STREAK_MINS = new Set([2, 3, 4, 5, 7]);
     const VALID_SORT_KEYS = new Set(["ticker", "name", "category", "lastPrice", "ret1D", "ret1W", "ret1M", "ret3M", "ret6M", "ret1Y", "streak"]);
     const DARK_MQL = window.matchMedia("(prefers-color-scheme: dark)");
 
@@ -856,7 +856,6 @@
         updateRowSelectionStyles();
         document.getElementById("emptyState").hidden = visibleCount > 0;
         document.getElementById("tableCount").textContent = `Showing ${visibleCount} ETF${visibleCount === 1 ? "" : "s"}`;
-        document.getElementById("streakCountBadge").textContent = `${visibleCount} ${visibleCount === 1 ? "match" : "matches"}`;
     }
 
     function sortByHeaderButton(button) {
@@ -991,15 +990,6 @@
                 savePrefs();
                 applyFilterAndSort();
             });
-        });
-
-        // Plot filtered
-        document.getElementById("btnPlotFiltered").addEventListener("click", () => {
-            const filtered = [...ETF_DATA].filter(matchesFilters).sort(compareETFs);
-            state.selectedTickers = new Set(filtered.slice(0, 12).map(e => e.ticker));
-            savePrefs();
-            renderChart();
-            updateRowSelectionStyles();
         });
 
         // Top 5 / Bottom 5 / Clear
