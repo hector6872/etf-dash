@@ -1091,7 +1091,9 @@
        ====================================================================== */
 
     function matchesMarket(etf) {
-        return state.market === "ALL" || (etf.market || "US") === state.market;
+        if (state.market === "ALL") return true;
+        if (Array.isArray(etf.markets)) return etf.markets.includes(state.market);
+        return (etf.market || "US") === state.market;
     }
 
     function getPeriodReturn(etf, startIdx) {

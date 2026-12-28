@@ -27,7 +27,7 @@ CATEGORIES = [
 
 ETF_DEFINITIONS = [
     # ------------------------------------------------------------------
-    # US-domiciled ETFs (35)
+    # US-domiciled ETFs (36)
     # ------------------------------------------------------------------
     # Major Indices
     {"ticker": "SPY", "isin": "US78462F1030", "name": "S&P 500", "category": "Indices", "market": "US", "currency": "USD"},
@@ -55,6 +55,7 @@ ETF_DEFINITIONS = [
     {"ticker": "QTUM", "isin": "US26922A4206", "name": "Quantum Computing", "category": "Tech & Future", "market": "US", "currency": "USD"},
     {"ticker": "IGV", "isin": "US4642875151", "name": "Software & Cloud", "category": "Tech & Future", "market": "US", "currency": "USD"},
     {"ticker": "BITQ", "isin": "US09175C1036", "name": "Blockchain & Crypto", "category": "Tech & Future", "market": "US", "currency": "USD"},
+    {"ticker": "MAGS", "isin": "US53656G4982", "name": "Magnificent Seven", "category": "Tech & Future", "market": "US", "markets": ["US", "EU"], "currency": "USD"},
     # Defense & Space
     {"ticker": "ITA", "isin": "US4642887602", "name": "Aerospace & Defense", "category": "Defense & Space", "market": "US", "currency": "USD"},
     {"ticker": "UFO", "isin": "US74280R2058", "name": "Space & Rockets", "category": "Defense & Space", "market": "US", "currency": "USD"},
@@ -213,25 +214,26 @@ def main() -> int:
         ret_1y = round(((last_price / price_1y) - 1) * 100, 2)
         streak = compute_streak(actual_prices)
 
-        etfs_out.append(
-            {
-                "ticker": ticker,
-                "isin": meta["isin"],
-                "name": meta["name"],
-                "category": meta["category"],
-                "market": meta["market"],
-                "currency": meta["currency"],
-                "prices": prices,
-                "lastPrice": last_price,
-                "ret1D": ret_1d,
-                "ret1W": ret_1w,
-                "ret1M": ret_1m,
-                "ret3M": ret_3m,
-                "ret6M": ret_6m,
-                "ret1Y": ret_1y,
-                "streak": streak,
-            }
-        )
+        entry = {
+            "ticker": ticker,
+            "isin": meta["isin"],
+            "name": meta["name"],
+            "category": meta["category"],
+            "market": meta["market"],
+            "currency": meta["currency"],
+            "prices": prices,
+            "lastPrice": last_price,
+            "ret1D": ret_1d,
+            "ret1W": ret_1w,
+            "ret1M": ret_1m,
+            "ret3M": ret_3m,
+            "ret6M": ret_6m,
+            "ret1Y": ret_1y,
+            "streak": streak,
+        }
+        if "markets" in meta:
+            entry["markets"] = meta["markets"]
+        etfs_out.append(entry)
 
     if not etfs_out:
         print("Error: no valid ETF data could be retrieved.", file=sys.stderr)

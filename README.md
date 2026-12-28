@@ -5,7 +5,7 @@
 [![Live Dashboard](https://img.shields.io/badge/dashboard-live-2962ff)](https://hector6872.github.io/etf-dash/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE.md)
 
-Interactive vanilla HTML, CSS, and JavaScript dashboard (with **Auto / Light / Dark** theme) to compare the daily performance of **69 ETFs** (**35 US** + **34 European UCITS ETFs & Physical ETCs** across major indices, the 11 S&P 500 sectors, and thematic niches), automatically updated every trading day via GitHub Actions and hosted for free on GitHub Pages.
+Interactive vanilla HTML, CSS, and JavaScript dashboard (with **Auto / Light / Dark** theme) to compare the daily performance of **70 ETFs** (**36 US** + **34 European UCITS ETFs & Physical ETCs** across major indices, the 11 S&P 500 sectors, and thematic niches), automatically updated every trading day via GitHub Actions and hosted for free on GitHub Pages.
 
 ## Screenshots
 
@@ -37,13 +37,13 @@ Interactive vanilla HTML, CSS, and JavaScript dashboard (with **Auto / Light / D
 - **Sortable Heatmap table** showing `1D %`, `1W %`, `1M %`, `3M %`, `6M %`, `1Y %` returns, current streak, a multi-timeframe **Momentum** regime badge (`Strong Bull` / `Bull` / `Neutral` / `Bear` / `Strong Bear`), and momentum-colored 12-month inline SVG sparklines.
 - **Automated daily updates & deployment** Monday–Friday after US market close (`22:30 UTC`) using `yfinance` and `actions/deploy-pages`.
 
-## Tracked ETFs (69)
+## Tracked ETFs (70)
 
-| Category | US (35) | EU UCITS / ETC (34) |
+| Category | US (36) | EU UCITS / ETC (34) |
 | --- | --- | --- |
 | **Indices** | `SPY`, `QQQ`, `DIA`, `IWM`, `VTI`, `VT` | `SXR8`, `SXRV`, `SXRU`, `ZPRR`, `SXR4`, `SPYI` |
 | **11 Sectors** | `XLK`, `XLF`, `XLV`, `XLY`, `XLP`, `XLI`, `XLE`, `XLB`, `XLU`, `XLRE`, `XLC` | `ZPDT`, `ZPDF`, `ZPDH`, `ZPDD`, `ZPDS`, `ZPDI`, `ZPDE`, `ZPDM`, `ZPDU`, `IQQ7`, `ZPDK` |
-| **Tech & Future** | `SMH`, `HACK`, `AIQ`, `QTUM`, `IGV`, `BITQ` | `VVSM`, `USPY`, `XAIX`, `QUTM`, `WTEJ`, `DAVV` |
+| **Tech & Future** | `SMH`, `HACK`, `AIQ`, `QTUM`, `IGV`, `BITQ`, `MAGS` | `VVSM`, `USPY`, `XAIX`, `QUTM`, `WTEJ`, `DAVV`, `MAGS` *(shared)* |
 | **Defense & Space** | `ITA`, `UFO`, `JETS` | `DFEN`, `JEDI`, `TRYP` |
 | **Energy & Materials** | `URA`, `XOP`, `TAN`, `REMX`, `GLD`, `SLV` | `URNU`, `IS0D`, `S0LR`, `VVMX`, `PPFB`, `PHAG` |
 | **Health & Consumer** | `XBI`, `XRT`, `KRE` | `2B70`, `IUS2` |
