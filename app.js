@@ -2130,7 +2130,7 @@
             const sessions = payload.sessions || TRADING_DATES.length;
             metaEl.innerHTML = `
                 <span class="status-dot status-dot--ok"></span>
-                Last close: ${lastDateLabel} · ${sessions} sessions · Real data (Yahoo Finance)
+                Last close: ${lastDateLabel} · ${sessions} sessions
             `;
 
             renderCategoryFilters();

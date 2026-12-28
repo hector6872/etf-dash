@@ -24,9 +24,9 @@ Interactive vanilla HTML, CSS, and JavaScript dashboard (with **Auto / Light / D
 - **Auto / Light / Dark theme** built with `color-scheme` and `light-dark()`, persisted in `localStorage`, synced across tabs, and reflected live in the Chart.js canvas.
 - **US / EU / All market switcher** to browse US-domiciled ETFs (USD), European UCITS ETFs & Physical ETCs (EUR/USD), or both together.
 - **Favorites:** Star any ETF directly in the table and filter by the `Favorites` category pill (with a live per-market count), persisted in `localStorage` and synced across tabs.
-- **Persistent selections** stored in `localStorage` (active ETFs, favorites, market, category, timeframe, streak filters, `Selected only` filter, and table sort order).
+- **Persistent selections** stored in `localStorage` (active ETFs, favorites, market, category, timeframe, streak filters, table view, `Selected only` filter, and table sort order).
 - **Normalized interactive chart (Base 0%)** powered by Chart.js with `1W`, `1M`, `3M`, `6M`, `1Y`, and `YTD` timeframes, plus quick actions (`Top 5 Best`, `Top 5 Worst`, `All`, `None`).
-- **Line focus & multi-select:** Click any chart line or active chip to focus it and dim the rest; use `Shift` / `Ctrl` / `Cmd` + click to highlight multiple lines at once; click without a modifier to switch focus to a single line, or click empty chart space / press `Esc` to clear.
+- **Line focus, hover highlight & multi-select:** Hover any chart line to highlight it; click a line or active chip to focus it and dim the rest; use `Shift` / `Ctrl` / `Cmd` + click to highlight multiple lines at once; click without a modifier to switch focus to a single line, or click empty chart space / press `Esc` to clear.
 - **Non-blocking docked tooltip & crosshair:** Automatically docks to the opposite side of the cursor within the chart bounds so lines stay clickable, and switches to a full-height summary (pinned focused/hovered lines + at least the top 5 and bottom 5 performers) when many ETFs are plotted.
 - **Streak filter** (`All` / `Rising ▲` / `Falling ▼`) to surface ETFs with `≥ 2`, `3`, `4`, `5`, or `7` consecutive rising or falling sessions.
 - **Selected only filter:** Toggle `Selected only` (with a live selected count) in the table header to restrict the table to ETFs currently plotted on the chart, composable with category, search, and streak filters; automatically turns off when the selection becomes empty.
@@ -34,8 +34,8 @@ Interactive vanilla HTML, CSS, and JavaScript dashboard (with **Auto / Light / D
   - **Download screenshot (PNG):** High-DPI (2×) PNG capture of the chart card (legend chips, canvas, and active timeframe) or a clean table containing only the selected ETFs, respecting the active theme.
   - **Download JSON** & **Copy JSON to clipboard:** Exports or copies identical structured JSON — time-series `points: [{ date, returnPct }]` for the active timeframe from the chart, or full performance/momentum metrics for the selected ETFs from the table.
 - **External ETF profiles & ISIN:** Each ticker includes an external link icon (`↗`) opening its full fund profile on **Yahoo Finance** (US ETFs) or **justETF** (EU UCITS ETFs & ETCs via ISIN), with the ISIN shown on hover and searchable from the quick search box.
-- **Sortable Heatmap table** showing `1D %`, `1W %`, `1M %`, `3M %`, `6M %`, `1Y %` returns, current streak, a multi-timeframe **Momentum** regime badge (`Strong Bull` / `Bull` / `Neutral` / `Bear` / `Strong Bear`), and momentum-colored 12-month inline SVG sparklines.
-- **Automated daily updates & deployment** Monday–Friday after US market close (`22:30 UTC`) using `yfinance` and `actions/deploy-pages`.
+- **Sortable Heatmap table & 52W Range view:** Switch between **Returns** (`1D %`, `1W %`, `1M %`, `3M %`, `6M %`, `1Y %`) and **52W Range** (52-week low/high position bar and `% from 52W High`), alongside current streak, a multi-timeframe **Momentum** regime badge (`Strong Bull` / `Bull` / `Neutral` / `Bear` / `Strong Bear`), and momentum-colored 12-month inline SVG sparklines.
+- **Automated daily updates & deployment** Monday–Friday after US market close (`22:30 UTC`) via GitHub Actions and `actions/deploy-pages`.
 
 ## Tracked ETFs (70)
 
@@ -118,7 +118,7 @@ Hovering over any Momentum badge displays the exact numeric score and horizon we
 ## Browser Persistence (`localStorage`)
 
 - `color-scheme`: Stores `"light"` or `"dark"`; removed when set to `Auto` (follows OS preference).
-- `etf-dash:prefs:v1`: Stores JSON with `selectedTickers`, `favorites`, `market`, `category`, `timeframe`, `streakDir`, `streakMin`, `selectedOnly`, `sortKey`, and `sortDir`.
+- `etf-dash:prefs:v1`: Stores JSON with `selectedTickers`, `favorites`, `market`, `category`, `timeframe`, `streakDir`, `streakMin`, `tableView`, `selectedOnly`, `sortKey`, and `sortDir`.
 
 ## Local Development
 
@@ -143,9 +143,9 @@ Open `http://localhost:8000` in your browser. `./dev.sh` automatically creates `
 
 ## Disclaimer
 
-> **For informational and educational purposes only — not financial advice (NFA).**
+> **For informational and educational purposes only — not financial, investment, tax, or legal advice.**
 >
-> Market data is sourced from Yahoo Finance via `yfinance` and may be delayed, incomplete, or inaccurate. Past performance is not indicative of future results. Always do your own research or consult a qualified financial advisor before making investment decisions.
+> Data is automated and may contain errors, omissions, or inaccuracies. Past performance is not indicative of future results. Always verify data independently and do your own research before making investment decisions.
 
 ## License
 
