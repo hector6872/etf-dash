@@ -1,7 +1,7 @@
 # etf-dash
 
 [![Update ETF Data & Deploy Pages](https://github.com/hector6872/etf-dash/actions/workflows/update.yml/badge.svg?branch=main)](https://github.com/hector6872/etf-dash/actions/workflows/update.yml)
-[![Last Data Update](https://img.shields.io/github/last-commit/hector6872/etf-dash/main?path=data.json&label=data%20updated&color=089981)](https://github.com/hector6872/etf-dash/commits/main/data.json)
+[![Last Data Update](https://img.shields.io/github/last-commit/hector6872/etf-dash/data?path=data.json&label=data%20updated&color=089981)](https://github.com/hector6872/etf-dash/commits/data/data.json)
 [![Live Dashboard](https://img.shields.io/badge/dashboard-live-2962ff)](https://hector6872.github.io/etf-dash/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE.md)
 
@@ -139,7 +139,7 @@ Open `http://localhost:8000` in your browser. `./dev.sh` automatically creates `
 
 1. Push the repository to the `main` branch on GitHub (and make sure `main` is the repository's default branch).
 2. Go to **Settings → Pages** and set **Source** to **GitHub Actions**.
-3. Every push to `main` deploys the static site (`index.html`, `styles.css`, `app.js`, `data.json`, `favicon.svg`, `.nojekyll`), and every Monday–Friday at `22:30 UTC` the workflow refreshes `data.json` and redeploys automatically. You can also trigger **Update ETF Data & Deploy Pages** manually from the **Actions** tab.
+3. Every push to `main` deploys the static site (`index.html`, `styles.css`, `app.js`, `favicon.svg`, `.nojekyll`) combined with the latest `data.json` from the orphan `data` branch. Every Monday–Friday at `22:30 UTC`, the workflow refreshes `data.json` on the `data` branch (keeping `main` history clean) and redeploys automatically. You can also trigger **Update ETF Data & Deploy Pages** manually from the **Actions** tab.
 
 ## Disclaimer
 
