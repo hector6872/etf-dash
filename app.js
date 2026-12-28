@@ -135,24 +135,32 @@
 
     function applyDatasetHighlight(dataset, baseColor) {
         const hasHighlight = state.highlightedTickers.size > 0;
+        const isHighlighted = state.highlightedTickers.has(dataset.label);
+        const isHovered = state.hoveredTicker === dataset.label;
         const isDark = getEffectiveScheme() === "dark";
-        if (!hasHighlight) {
+        if (isHovered) {
             dataset.borderColor = baseColor;
             dataset.backgroundColor = baseColor;
-            dataset.borderWidth = 2;
+            dataset.borderWidth = isHighlighted ? 3.5 : 3;
+            dataset.pointHoverRadius = 5.5;
+            dataset.order = -2;
+        } else if (!hasHighlight) {
+            dataset.borderColor = baseColor;
+            dataset.backgroundColor = baseColor;
+            dataset.borderWidth = 1.5;
             dataset.pointHoverRadius = 4;
             dataset.order = 0;
-        } else if (state.highlightedTickers.has(dataset.label)) {
+        } else if (isHighlighted) {
             dataset.borderColor = baseColor;
             dataset.backgroundColor = baseColor;
-            dataset.borderWidth = 3.2;
+            dataset.borderWidth = 3;
             dataset.pointHoverRadius = 5.5;
             dataset.order = -1;
         } else {
             const dim = hexWithAlpha(baseColor, isDark ? 0.22 : 0.25);
             dataset.borderColor = dim;
             dataset.backgroundColor = dim;
-            dataset.borderWidth = 1.5;
+            dataset.borderWidth = 1.2;
             dataset.pointHoverRadius = 3;
             dataset.order = 0;
         }
@@ -188,16 +196,19 @@
         return LINE_COLORS[slot !== undefined ? slot : 0];
     }
 
-    function applyHighlightsToChart() {
-        if (chartInstance) {
-            for (const ds of chartInstance.data.datasets) {
-                applyDatasetHighlight(ds, getTickerColor(ds.label));
-            }
-            chartInstance.update("none");
-            if (chartInstance.tooltip && chartInstance.tooltip.opacity > 0) {
-                renderExternalTooltip({ chart: chartInstance, tooltip: chartInstance.tooltip });
-            }
+    function syncDatasetHighlights(chart = chartInstance) {
+        if (!chart) return;
+        for (const ds of chart.data.datasets) {
+            applyDatasetHighlight(ds, getTickerColor(ds.label));
         }
+        chart.update("none");
+        if (chart.tooltip && chart.tooltip.opacity > 0) {
+            renderExternalTooltip({ chart, tooltip: chart.tooltip });
+        }
+    }
+
+    function applyHighlightsToChart() {
+        syncDatasetHighlights();
         renderActiveChips();
     }
 
@@ -980,7 +991,7 @@
                     data,
                     borderColor: color,
                     backgroundColor: color,
-                    borderWidth: 2,
+                    borderWidth: 1.5,
                     pointRadius: 0,
                     pointHoverRadius: 4,
                     tension: 0.15,
@@ -1004,7 +1015,10 @@
         }
 
         canvas.addEventListener("mouseleave", () => {
-            state.hoveredTicker = null;
+            if (state.hoveredTicker !== null) {
+                state.hoveredTicker = null;
+                syncDatasetHighlights();
+            }
             const tooltipEl = document.getElementById("chartTooltip");
             if (tooltipEl) tooltipEl.hidden = true;
         });
@@ -1026,9 +1040,7 @@
                     chart.canvas.style.cursor = hit ? "pointer" : "";
                     if (state.hoveredTicker !== hit) {
                         state.hoveredTicker = hit;
-                        if (chart.tooltip && chart.tooltip.opacity > 0) {
-                            renderExternalTooltip({ chart, tooltip: chart.tooltip });
-                        }
+                        syncDatasetHighlights(chart);
                     }
                 },
                 onClick: (event, _elements, chart) => {
