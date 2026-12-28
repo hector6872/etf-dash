@@ -8,7 +8,10 @@
     const VALID_MARKETS = new Set(["US", "EU", "ALL"]);
     const VALID_STREAK_DIRS = new Set(["all", "up", "down"]);
     const VALID_STREAK_MINS = new Set([2, 3, 4, 5, 7]);
-    const VALID_SORT_KEYS = new Set(["ticker", "name", "category", "lastPrice", "ret1D", "ret1W", "ret1M", "ret3M", "ret6M", "ret1Y", "streak", "momentum"]);
+    const VALID_TABLE_VIEWS = new Set(["returns", "range52w"]);
+    const RETURNS_SORT_KEYS = new Set(["ret1D", "ret1W", "ret1M", "ret3M", "ret6M", "ret1Y"]);
+    const RANGE52W_SORT_KEYS = new Set(["range52wPos", "fromHigh52w"]);
+    const VALID_SORT_KEYS = new Set(["ticker", "name", "category", "lastPrice", "ret1D", "ret1W", "ret1M", "ret3M", "ret6M", "ret1Y", "range52wPos", "fromHigh52w", "streak", "momentum"]);
     const DARK_MQL = window.matchMedia("(prefers-color-scheme: dark)");
 
     const LINE_COLORS = [
@@ -44,6 +47,7 @@
         search: "",
         streakDir: "all", // 'all' | 'up' | 'down'
         streakMin: 2,
+        tableView: "returns", // 'returns' | 'range52w'
         selectedOnly: false,
         selectedTickers: new Set(),
         favorites: new Set(),
@@ -131,24 +135,32 @@
 
     function applyDatasetHighlight(dataset, baseColor) {
         const hasHighlight = state.highlightedTickers.size > 0;
+        const isHighlighted = state.highlightedTickers.has(dataset.label);
+        const isHovered = state.hoveredTicker === dataset.label;
         const isDark = getEffectiveScheme() === "dark";
-        if (!hasHighlight) {
+        if (isHovered) {
             dataset.borderColor = baseColor;
             dataset.backgroundColor = baseColor;
-            dataset.borderWidth = 2;
+            dataset.borderWidth = isHighlighted ? 3.5 : 3;
+            dataset.pointHoverRadius = 5.5;
+            dataset.order = -2;
+        } else if (!hasHighlight) {
+            dataset.borderColor = baseColor;
+            dataset.backgroundColor = baseColor;
+            dataset.borderWidth = 1.5;
             dataset.pointHoverRadius = 4;
             dataset.order = 0;
-        } else if (state.highlightedTickers.has(dataset.label)) {
+        } else if (isHighlighted) {
             dataset.borderColor = baseColor;
             dataset.backgroundColor = baseColor;
-            dataset.borderWidth = 3.2;
+            dataset.borderWidth = 3;
             dataset.pointHoverRadius = 5.5;
             dataset.order = -1;
         } else {
             const dim = hexWithAlpha(baseColor, isDark ? 0.22 : 0.25);
             dataset.borderColor = dim;
             dataset.backgroundColor = dim;
-            dataset.borderWidth = 1.5;
+            dataset.borderWidth = 1.2;
             dataset.pointHoverRadius = 3;
             dataset.order = 0;
         }
@@ -184,16 +196,19 @@
         return LINE_COLORS[slot !== undefined ? slot : 0];
     }
 
-    function applyHighlightsToChart() {
-        if (chartInstance) {
-            for (const ds of chartInstance.data.datasets) {
-                applyDatasetHighlight(ds, getTickerColor(ds.label));
-            }
-            chartInstance.update("none");
-            if (chartInstance.tooltip && chartInstance.tooltip.opacity > 0) {
-                renderExternalTooltip({ chart: chartInstance, tooltip: chartInstance.tooltip });
-            }
+    function syncDatasetHighlights(chart = chartInstance) {
+        if (!chart) return;
+        for (const ds of chart.data.datasets) {
+            applyDatasetHighlight(ds, getTickerColor(ds.label));
         }
+        chart.update("none");
+        if (chart.tooltip && chart.tooltip.opacity > 0) {
+            renderExternalTooltip({ chart, tooltip: chart.tooltip });
+        }
+    }
+
+    function applyHighlightsToChart() {
+        syncDatasetHighlights();
         renderActiveChips();
     }
 
@@ -270,6 +285,7 @@
                 timeframe: state.timeframe,
                 streakDir: state.streakDir,
                 streakMin: state.streakMin,
+                tableView: state.tableView,
                 selectedOnly: state.selectedOnly,
                 sortKey: state.sortKey,
                 sortDir: state.sortDir
@@ -297,6 +313,9 @@
             if (VALID_STREAK_MINS.has(prefs.streakMin)) {
                 state.streakMin = prefs.streakMin;
             }
+            if (VALID_TABLE_VIEWS.has(prefs.tableView)) {
+                state.tableView = prefs.tableView;
+            }
             if (typeof prefs.selectedOnly === "boolean") {
                 state.selectedOnly = prefs.selectedOnly;
             }
@@ -307,6 +326,8 @@
                 state.sortDir = prefs.sortDir;
             }
         }
+
+        reconcileSortKeyForView();
 
         if (prefs && Array.isArray(prefs.selectedTickers)) {
             state.selectedTickers = new Set(prefs.selectedTickers.filter(t => ETF_MAP.has(t)));
@@ -324,6 +345,16 @@
         }
 
         reconcileSelectedOnly();
+    }
+
+    function reconcileSortKeyForView() {
+        if (state.tableView === "range52w" && RETURNS_SORT_KEYS.has(state.sortKey)) {
+            state.sortKey = "fromHigh52w";
+            state.sortDir = "descending";
+        } else if (state.tableView === "returns" && RANGE52W_SORT_KEYS.has(state.sortKey)) {
+            state.sortKey = "ret1Y";
+            state.sortDir = "descending";
+        }
     }
 
     function reconcileSelectedOnly() {
@@ -407,7 +438,14 @@
             b.setAttribute("aria-pressed", String(active));
         });
 
+        document.querySelectorAll(".view-btn").forEach(b => {
+            const active = b.dataset.view === state.tableView;
+            b.classList.toggle("is-active", active);
+            b.setAttribute("aria-pressed", String(active));
+        });
+
         const table = document.getElementById("etfTable");
+        table.dataset.view = state.tableView;
         for (const header of table.tHead.rows[0].cells) {
             if (header.dataset.sort === state.sortKey) {
                 header.setAttribute("aria-sort", state.sortDir);
@@ -453,6 +491,92 @@
     function formatPrice(val, currency = "USD") {
         const symbol = currency === "EUR" ? "€" : "$";
         return `${symbol}${val.toFixed(2)}`;
+    }
+
+    function formatRangePrice(val, currency = "USD") {
+        const symbol = currency === "EUR" ? "€" : "$";
+        if (val >= 100) return `${symbol}${Math.round(val)}`;
+        if (val >= 10) return `${symbol}${val.toFixed(1)}`;
+        return `${symbol}${val.toFixed(2)}`;
+    }
+
+    function formatFromHigh(val) {
+        if (Math.abs(val) < 0.05) return "0.0%";
+        return `${val.toFixed(1)}%`;
+    }
+
+    function compute52WRange(prices, lastPrice) {
+        if (!prices || prices.length === 0) {
+            return {
+                low52w: lastPrice,
+                high52w: lastPrice,
+                low52wDate: "",
+                high52wDate: "",
+                range52wPos: 50,
+                fromHigh52w: 0,
+                fromLow52w: 0
+            };
+        }
+
+        let low = prices[0];
+        let high = prices[0];
+        let lowIdx = 0;
+        let highIdx = 0;
+        for (let i = 1; i < prices.length; i++) {
+            if (prices[i] < low) {
+                low = prices[i];
+                lowIdx = i;
+            }
+            if (prices[i] > high) {
+                high = prices[i];
+                highIdx = i;
+            }
+        }
+
+        const effectiveLow = Math.min(low, lastPrice);
+        const effectiveHigh = Math.max(high, lastPrice);
+        const span = effectiveHigh - effectiveLow;
+        const pos = span > 0
+            ? Math.max(0, Math.min(100, Number((((lastPrice - effectiveLow) / span) * 100).toFixed(1))))
+            : 50;
+        const fromHigh = effectiveHigh > 0
+            ? Number((((lastPrice / effectiveHigh) - 1) * 100).toFixed(2))
+            : 0;
+        const fromLow = effectiveLow > 0
+            ? Number((((lastPrice / effectiveLow) - 1) * 100).toFixed(2))
+            : 0;
+
+        return {
+            low52w: effectiveLow,
+            high52w: effectiveHigh,
+            low52wDate: TRADING_DATES[lowIdx] || "",
+            high52wDate: TRADING_DATES[highIdx] || "",
+            range52wPos: pos,
+            fromHigh52w: fromHigh,
+            fromLow52w: fromLow
+        };
+    }
+
+    function createRange52WMarkup(etf) {
+        const lowLabel = formatRangePrice(etf.low52w, etf.currency);
+        const highLabel = formatRangePrice(etf.high52w, etf.currency);
+        const lowFull = formatPrice(etf.low52w, etf.currency);
+        const highFull = formatPrice(etf.high52w, etf.currency);
+        const lastFull = formatPrice(etf.lastPrice, etf.currency);
+        const lowDate = etf.low52wDate ? ` (${formatDate(etf.low52wDate)})` : "";
+        const highDate = etf.high52wDate ? ` (${formatDate(etf.high52wDate)})` : "";
+        const tooltip = `52W Low: ${lowFull}${lowDate} · Last: ${lastFull} (${Math.round(etf.range52wPos)}% of range, +${etf.fromLow52w.toFixed(1)}% from low) · 52W High: ${highFull}${highDate}`;
+        const ariaLabel = `${etf.ticker} 52-week range ${lowFull} to ${highFull}, currently ${Math.round(etf.range52wPos)}% of range`;
+        return `
+            <div class="range-52w" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${etf.range52wPos}" aria-label="${ariaLabel}" title="${tooltip}">
+                <span class="range-52w-bound range-52w-bound--low">${lowLabel}</span>
+                <div class="range-52w-track" style="--pos: ${etf.range52wPos}%">
+                    <div class="range-52w-fill"></div>
+                    <div class="range-52w-dot"></div>
+                </div>
+                <span class="range-52w-bound range-52w-bound--high">${highLabel}</span>
+            </div>
+        `;
     }
 
     function getHeatmapStyle(val, scale = 15) {
@@ -867,7 +991,7 @@
                     data,
                     borderColor: color,
                     backgroundColor: color,
-                    borderWidth: 2,
+                    borderWidth: 1.5,
                     pointRadius: 0,
                     pointHoverRadius: 4,
                     tension: 0.15,
@@ -891,7 +1015,10 @@
         }
 
         canvas.addEventListener("mouseleave", () => {
-            state.hoveredTicker = null;
+            if (state.hoveredTicker !== null) {
+                state.hoveredTicker = null;
+                syncDatasetHighlights();
+            }
             const tooltipEl = document.getElementById("chartTooltip");
             if (tooltipEl) tooltipEl.hidden = true;
         });
@@ -913,9 +1040,7 @@
                     chart.canvas.style.cursor = hit ? "pointer" : "";
                     if (state.hoveredTicker !== hit) {
                         state.hoveredTicker = hit;
-                        if (chart.tooltip && chart.tooltip.opacity > 0) {
-                            renderExternalTooltip({ chart, tooltip: chart.tooltip });
-                        }
+                        syncDatasetHighlights(chart);
                     }
                 },
                 onClick: (event, _elements, chart) => {
@@ -966,7 +1091,9 @@
        ====================================================================== */
 
     function matchesMarket(etf) {
-        return state.market === "ALL" || (etf.market || "US") === state.market;
+        if (state.market === "ALL") return true;
+        if (Array.isArray(etf.markets)) return etf.markets.includes(state.market);
+        return (etf.market || "US") === state.market;
     }
 
     function getPeriodReturn(etf, startIdx) {
@@ -1083,12 +1210,14 @@
                 <td class="td-name">${etf.name}</td>
                 <td><span class="cat-badge">${etf.category}</span></td>
                 <td class="td-right td-price" data-value="${etf.lastPrice}">${formatPrice(etf.lastPrice, etf.currency)}</td>
-                <td class="td-right td-pct" data-value="${etf.ret1D}" style="${getHeatmapStyle(etf.ret1D, 3)}">${formatPct(etf.ret1D)}</td>
-                <td class="td-right td-pct" data-value="${etf.ret1W}" style="${getHeatmapStyle(etf.ret1W, 6)}">${formatPct(etf.ret1W)}</td>
-                <td class="td-right td-pct" data-value="${etf.ret1M}" style="${getHeatmapStyle(etf.ret1M, 10)}">${formatPct(etf.ret1M)}</td>
-                <td class="td-right td-pct" data-value="${etf.ret3M}" style="${getHeatmapStyle(etf.ret3M, 18)}">${formatPct(etf.ret3M)}</td>
-                <td class="td-right td-pct" data-value="${etf.ret6M}" style="${getHeatmapStyle(etf.ret6M, 25)}">${formatPct(etf.ret6M)}</td>
-                <td class="td-right td-pct td-pct--strong" data-value="${etf.ret1Y}" style="${getHeatmapStyle(etf.ret1Y, 35)}">${formatPct(etf.ret1Y)}</td>
+                <td class="td-right td-pct col-returns" data-value="${etf.ret1D}" style="${getHeatmapStyle(etf.ret1D, 3)}">${formatPct(etf.ret1D)}</td>
+                <td class="td-right td-pct col-returns" data-value="${etf.ret1W}" style="${getHeatmapStyle(etf.ret1W, 6)}">${formatPct(etf.ret1W)}</td>
+                <td class="td-right td-pct col-returns" data-value="${etf.ret1M}" style="${getHeatmapStyle(etf.ret1M, 10)}">${formatPct(etf.ret1M)}</td>
+                <td class="td-right td-pct col-returns" data-value="${etf.ret3M}" style="${getHeatmapStyle(etf.ret3M, 18)}">${formatPct(etf.ret3M)}</td>
+                <td class="td-right td-pct col-returns" data-value="${etf.ret6M}" style="${getHeatmapStyle(etf.ret6M, 25)}">${formatPct(etf.ret6M)}</td>
+                <td class="td-right td-pct td-pct--strong col-returns" data-value="${etf.ret1Y}" style="${getHeatmapStyle(etf.ret1Y, 35)}">${formatPct(etf.ret1Y)}</td>
+                <td class="td-range52w col-range52w" data-value="${etf.range52wPos}">${createRange52WMarkup(etf)}</td>
+                <td class="td-right td-from-high col-range52w${Math.abs(etf.fromHigh52w) < 0.05 ? " td-from-high--ath" : ""}" data-value="${etf.fromHigh52w}">${formatFromHigh(etf.fromHigh52w)}</td>
                 <td class="td-center" data-value="${etf.streak}">${getStreakBadge(etf.streak)}</td>
                 <td class="td-center" data-value="${etf.momentum}">${getMomentumBadge(etf.momentum)}</td>
                 <td class="td-sparkline">${createSparklineSVG(etf.prices, getMomentumRegime(etf.momentum).tone)}</td>
@@ -1279,6 +1408,10 @@
                     ret3M: etf.ret3M,
                     ret6M: etf.ret6M,
                     ret1Y: etf.ret1Y,
+                    low52w: etf.low52w,
+                    high52w: etf.high52w,
+                    range52wPos: etf.range52wPos,
+                    fromHigh52w: etf.fromHigh52w,
                     streak: etf.streak,
                     momentum: etf.momentum,
                     momentumRegime: getMomentumRegime(etf.momentum).label,
@@ -1467,6 +1600,7 @@
             const liveTable = document.getElementById("etfTable");
             const tableClone = document.createElement("table");
             tableClone.className = "etf-table";
+            tableClone.dataset.view = liveTable.dataset.view || "returns";
 
             const theadClone = liveTable.tHead.cloneNode(true);
             for (const sortBtn of theadClone.querySelectorAll("button")) {
@@ -1870,6 +2004,19 @@
             });
         });
 
+        // Table view mode (Returns vs 52W Range)
+        document.querySelectorAll(".view-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+                const nextView = btn.dataset.view;
+                if (!VALID_TABLE_VIEWS.has(nextView) || nextView === state.tableView) return;
+                state.tableView = nextView;
+                reconcileSortKeyForView();
+                syncFilterControlsUI();
+                savePrefs();
+                applyFilterAndSort();
+            });
+        });
+
         // Selected only filter
         document.getElementById("btnSelectedOnly").addEventListener("click", () => {
             state.selectedOnly = !state.selectedOnly;
@@ -1962,12 +2109,14 @@
                     ? etf.ret6M
                     : (prices[idx6M] ? Number((((last / prices[idx6M]) - 1) * 100).toFixed(2)) : 0);
                 const momentum = computeMomentumScore(etf.ret1M, ret3M, ret6M, etf.ret1Y);
+                const range52w = compute52WRange(prices, last);
                 return {
                     ...etf,
                     ret1W,
                     ret3M,
                     ret6M,
-                    momentum
+                    momentum,
+                    ...range52w
                 };
             });
 
@@ -1981,7 +2130,7 @@
             const sessions = payload.sessions || TRADING_DATES.length;
             metaEl.innerHTML = `
                 <span class="status-dot status-dot--ok"></span>
-                Last close: ${lastDateLabel} · ${sessions} sessions · Real data (Yahoo Finance)
+                Last close: ${lastDateLabel} · ${sessions} sessions
             `;
 
             renderCategoryFilters();

@@ -245,6 +245,11 @@
                         <span id="selectedOnlyCount" class="pill-count" hidden></span>
                     </button>
 
+                    <div class="segmented segmented--inset" id="tableViewFilters" role="group" aria-label="Table columns view">
+                        <button type="button" data-view="returns" class="seg-btn view-btn is-active" aria-pressed="true">Returns</button>
+                        <button type="button" data-view="range52w" class="seg-btn view-btn" aria-pressed="false">52W Range</button>
+                    </div>
+
                     <button
                         type="button"
                         id="btnExport"
@@ -293,8 +298,8 @@
             </div>
 
             <div class="table-scroller" role="region" aria-label="ETF performance heatmap" tabindex="0">
-                <table id="etfTable" class="etf-table">
-                    <caption class="sr-only">Daily, monthly, annual performance and streak heatmap for US and European UCITS ETFs</caption>
+                <table id="etfTable" class="etf-table" data-view="returns">
+                    <caption class="sr-only">Daily, monthly, annual performance, 52-week range and streak heatmap for US and European UCITS ETFs</caption>
                     <thead>
                         <tr>
                             <th scope="col" class="th-fav">
@@ -320,34 +325,44 @@
                                     Last <span class="sort-indicator" aria-hidden="true"></span>
                                 </button>
                             </th>
-                            <th scope="col" data-sort="ret1D" data-type="number" data-align="right">
+                            <th scope="col" class="col-returns" data-sort="ret1D" data-type="number" data-align="right">
                                 <button type="button" class="sort-btn" commandfor="etfTable" command="--sort" aria-description="Sortable">
                                     1D % <span class="sort-indicator" aria-hidden="true"></span>
                                 </button>
                             </th>
-                            <th scope="col" data-sort="ret1W" data-type="number" data-align="right">
+                            <th scope="col" class="col-returns" data-sort="ret1W" data-type="number" data-align="right">
                                 <button type="button" class="sort-btn" commandfor="etfTable" command="--sort" aria-description="Sortable">
                                     1W % <span class="sort-indicator" aria-hidden="true"></span>
                                 </button>
                             </th>
-                            <th scope="col" data-sort="ret1M" data-type="number" data-align="right">
+                            <th scope="col" class="col-returns" data-sort="ret1M" data-type="number" data-align="right">
                                 <button type="button" class="sort-btn" commandfor="etfTable" command="--sort" aria-description="Sortable">
                                     1M % <span class="sort-indicator" aria-hidden="true"></span>
                                 </button>
                             </th>
-                            <th scope="col" data-sort="ret3M" data-type="number" data-align="right">
+                            <th scope="col" class="col-returns" data-sort="ret3M" data-type="number" data-align="right">
                                 <button type="button" class="sort-btn" commandfor="etfTable" command="--sort" aria-description="Sortable">
                                     3M % <span class="sort-indicator" aria-hidden="true"></span>
                                 </button>
                             </th>
-                            <th scope="col" data-sort="ret6M" data-type="number" data-align="right">
+                            <th scope="col" class="col-returns" data-sort="ret6M" data-type="number" data-align="right">
                                 <button type="button" class="sort-btn" commandfor="etfTable" command="--sort" aria-description="Sortable">
                                     6M % <span class="sort-indicator" aria-hidden="true"></span>
                                 </button>
                             </th>
-                            <th scope="col" data-sort="ret1Y" data-type="number" data-align="right" aria-sort="descending">
+                            <th scope="col" class="col-returns" data-sort="ret1Y" data-type="number" data-align="right" aria-sort="descending">
                                 <button type="button" class="sort-btn" commandfor="etfTable" command="--sort" aria-description="Sortable">
                                     1Y % <span class="sort-indicator" aria-hidden="true"></span>
+                                </button>
+                            </th>
+                            <th scope="col" class="col-range52w th-range52w" data-sort="range52wPos" data-type="number" data-align="center">
+                                <button type="button" class="sort-btn" commandfor="etfTable" command="--sort" aria-description="Sortable">
+                                    52W Range <span class="sort-indicator" aria-hidden="true"></span>
+                                </button>
+                            </th>
+                            <th scope="col" class="col-range52w th-from-high" data-sort="fromHigh52w" data-type="number" data-align="right">
+                                <button type="button" class="sort-btn" commandfor="etfTable" command="--sort" aria-description="Sortable">
+                                    From High <span class="sort-indicator" aria-hidden="true"></span>
                                 </button>
                             </th>
                             <th scope="col" data-sort="streak" data-type="number" data-align="center">
@@ -378,8 +393,9 @@
 
         <footer class="app-footer">
             <p class="footer-note">
-                Adjusted daily closing prices sourced from Yahoo Finance (yfinance) for US and European UCITS ETFs, updated automatically each trading day after market close.
-                <strong class="footer-nfa">For informational and educational purposes only — not financial advice (NFA).</strong>
+                Adjusted daily closing prices for US and European UCITS ETFs, updated automatically each trading day after market close. Data is automated and may contain errors, omissions, or inaccuracies.
+                <strong class="footer-nfa">It is provided for informational and educational purposes only and is not financial, investment, tax, or legal advice.</strong>
+                Past performance is not indicative of future results. Always verify data independently and do your own research before making investment decisions.
             </p>
             <nav class="footer-links" aria-label="Project and author links">
                 <a class="footer-link" href="https://github.com/hector6872/etf-dash" target="_blank" rel="noopener noreferrer">

@@ -1,11 +1,11 @@
 # etf-dash
 
 [![Update ETF Data & Deploy Pages](https://github.com/hector6872/etf-dash/actions/workflows/update.yml/badge.svg?branch=main)](https://github.com/hector6872/etf-dash/actions/workflows/update.yml)
-[![Last Data Update](https://img.shields.io/github/last-commit/hector6872/etf-dash/main?path=data.json&label=data%20updated&color=089981)](https://github.com/hector6872/etf-dash/commits/main/data.json)
+[![Last Data Update](https://img.shields.io/github/last-commit/hector6872/etf-dash/data?path=data.json&label=data%20updated&color=089981)](https://github.com/hector6872/etf-dash/commits/data/data.json)
 [![Live Dashboard](https://img.shields.io/badge/dashboard-live-2962ff)](https://hector6872.github.io/etf-dash/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE.md)
 
-Interactive vanilla HTML, CSS, and JavaScript dashboard (with **Auto / Light / Dark** theme) to compare the daily performance of **69 ETFs** (**35 US** + **34 European UCITS ETFs & Physical ETCs** across major indices, the 11 S&P 500 sectors, and thematic niches), automatically updated every trading day via GitHub Actions and hosted for free on GitHub Pages.
+Interactive vanilla HTML, CSS, and JavaScript dashboard (with **Auto / Light / Dark** theme) to compare the daily performance of **70 ETFs** (**36 US** + **34 European UCITS ETFs & Physical ETCs** across major indices, the 11 S&P 500 sectors, and thematic niches), automatically updated every trading day via GitHub Actions and hosted for free on GitHub Pages.
 
 ## Screenshots
 
@@ -24,9 +24,9 @@ Interactive vanilla HTML, CSS, and JavaScript dashboard (with **Auto / Light / D
 - **Auto / Light / Dark theme** built with `color-scheme` and `light-dark()`, persisted in `localStorage`, synced across tabs, and reflected live in the Chart.js canvas.
 - **US / EU / All market switcher** to browse US-domiciled ETFs (USD), European UCITS ETFs & Physical ETCs (EUR/USD), or both together.
 - **Favorites:** Star any ETF directly in the table and filter by the `Favorites` category pill (with a live per-market count), persisted in `localStorage` and synced across tabs.
-- **Persistent selections** stored in `localStorage` (active ETFs, favorites, market, category, timeframe, streak filters, `Selected only` filter, and table sort order).
+- **Persistent selections** stored in `localStorage` (active ETFs, favorites, market, category, timeframe, streak filters, table view, `Selected only` filter, and table sort order).
 - **Normalized interactive chart (Base 0%)** powered by Chart.js with `1W`, `1M`, `3M`, `6M`, `1Y`, and `YTD` timeframes, plus quick actions (`Top 5 Best`, `Top 5 Worst`, `All`, `None`).
-- **Line focus & multi-select:** Click any chart line or active chip to focus it and dim the rest; use `Shift` / `Ctrl` / `Cmd` + click to highlight multiple lines at once; click without a modifier to switch focus to a single line, or click empty chart space / press `Esc` to clear.
+- **Line focus, hover highlight & multi-select:** Hover any chart line to highlight it; click a line or active chip to focus it and dim the rest; use `Shift` / `Ctrl` / `Cmd` + click to highlight multiple lines at once; click without a modifier to switch focus to a single line, or click empty chart space / press `Esc` to clear.
 - **Non-blocking docked tooltip & crosshair:** Automatically docks to the opposite side of the cursor within the chart bounds so lines stay clickable, and switches to a full-height summary (pinned focused/hovered lines + at least the top 5 and bottom 5 performers) when many ETFs are plotted.
 - **Streak filter** (`All` / `Rising ▲` / `Falling ▼`) to surface ETFs with `≥ 2`, `3`, `4`, `5`, or `7` consecutive rising or falling sessions.
 - **Selected only filter:** Toggle `Selected only` (with a live selected count) in the table header to restrict the table to ETFs currently plotted on the chart, composable with category, search, and streak filters; automatically turns off when the selection becomes empty.
@@ -34,16 +34,16 @@ Interactive vanilla HTML, CSS, and JavaScript dashboard (with **Auto / Light / D
   - **Download screenshot (PNG):** High-DPI (2×) PNG capture of the chart card (legend chips, canvas, and active timeframe) or a clean table containing only the selected ETFs, respecting the active theme.
   - **Download JSON** & **Copy JSON to clipboard:** Exports or copies identical structured JSON — time-series `points: [{ date, returnPct }]` for the active timeframe from the chart, or full performance/momentum metrics for the selected ETFs from the table.
 - **External ETF profiles & ISIN:** Each ticker includes an external link icon (`↗`) opening its full fund profile on **Yahoo Finance** (US ETFs) or **justETF** (EU UCITS ETFs & ETCs via ISIN), with the ISIN shown on hover and searchable from the quick search box.
-- **Sortable Heatmap table** showing `1D %`, `1W %`, `1M %`, `3M %`, `6M %`, `1Y %` returns, current streak, a multi-timeframe **Momentum** regime badge (`Strong Bull` / `Bull` / `Neutral` / `Bear` / `Strong Bear`), and momentum-colored 12-month inline SVG sparklines.
-- **Automated daily updates & deployment** Monday–Friday after US market close (`22:30 UTC`) using `yfinance` and `actions/deploy-pages`.
+- **Sortable Heatmap table & 52W Range view:** Switch between **Returns** (`1D %`, `1W %`, `1M %`, `3M %`, `6M %`, `1Y %`) and **52W Range** (52-week low/high position bar and `% from 52W High`), alongside current streak, a multi-timeframe **Momentum** regime badge (`Strong Bull` / `Bull` / `Neutral` / `Bear` / `Strong Bear`), and momentum-colored 12-month inline SVG sparklines.
+- **Automated daily updates & deployment** Monday–Friday after US market close (`22:30 UTC`) via GitHub Actions and `actions/deploy-pages`.
 
-## Tracked ETFs (69)
+## Tracked ETFs (70)
 
-| Category | US (35) | EU UCITS / ETC (34) |
+| Category | US (36) | EU UCITS / ETC (34) |
 | --- | --- | --- |
 | **Indices** | `SPY`, `QQQ`, `DIA`, `IWM`, `VTI`, `VT` | `SXR8`, `SXRV`, `SXRU`, `ZPRR`, `SXR4`, `SPYI` |
 | **11 Sectors** | `XLK`, `XLF`, `XLV`, `XLY`, `XLP`, `XLI`, `XLE`, `XLB`, `XLU`, `XLRE`, `XLC` | `ZPDT`, `ZPDF`, `ZPDH`, `ZPDD`, `ZPDS`, `ZPDI`, `ZPDE`, `ZPDM`, `ZPDU`, `IQQ7`, `ZPDK` |
-| **Tech & Future** | `SMH`, `HACK`, `AIQ`, `QTUM`, `IGV`, `BITQ` | `VVSM`, `USPY`, `XAIX`, `QUTM`, `WTEJ`, `DAVV` |
+| **Tech & Future** | `SMH`, `HACK`, `AIQ`, `QTUM`, `IGV`, `BITQ`, `MAGS` | `VVSM`, `USPY`, `XAIX`, `QUTM`, `WTEJ`, `DAVV`, `MAGS` *(shared)* |
 | **Defense & Space** | `ITA`, `UFO`, `JETS` | `DFEN`, `JEDI`, `TRYP` |
 | **Energy & Materials** | `URA`, `XOP`, `TAN`, `REMX`, `GLD`, `SLV` | `URNU`, `IS0D`, `S0LR`, `VVMX`, `PPFB`, `PHAG` |
 | **Health & Consumer** | `XBI`, `XRT`, `KRE` | `2B70`, `IUS2` |
@@ -118,7 +118,7 @@ Hovering over any Momentum badge displays the exact numeric score and horizon we
 ## Browser Persistence (`localStorage`)
 
 - `color-scheme`: Stores `"light"` or `"dark"`; removed when set to `Auto` (follows OS preference).
-- `etf-dash:prefs:v1`: Stores JSON with `selectedTickers`, `favorites`, `market`, `category`, `timeframe`, `streakDir`, `streakMin`, `selectedOnly`, `sortKey`, and `sortDir`.
+- `etf-dash:prefs:v1`: Stores JSON with `selectedTickers`, `favorites`, `market`, `category`, `timeframe`, `streakDir`, `streakMin`, `tableView`, `selectedOnly`, `sortKey`, and `sortDir`.
 
 ## Local Development
 
@@ -139,13 +139,13 @@ Open `http://localhost:8000` in your browser. `./dev.sh` automatically creates `
 
 1. Push the repository to the `main` branch on GitHub (and make sure `main` is the repository's default branch).
 2. Go to **Settings → Pages** and set **Source** to **GitHub Actions**.
-3. Every push to `main` deploys the static site (`index.html`, `styles.css`, `app.js`, `data.json`, `favicon.svg`, `.nojekyll`), and every Monday–Friday at `22:30 UTC` the workflow refreshes `data.json` and redeploys automatically. You can also trigger **Update ETF Data & Deploy Pages** manually from the **Actions** tab.
+3. Every push to `main` deploys the static site (`index.html`, `styles.css`, `app.js`, `favicon.svg`, `.nojekyll`) combined with the latest `data.json` from the orphan `data` branch. Every Monday–Friday at `22:30 UTC`, the workflow refreshes `data.json` on the `data` branch (keeping `main` history clean) and redeploys automatically. You can also trigger **Update ETF Data & Deploy Pages** manually from the **Actions** tab.
 
 ## Disclaimer
 
-> **For informational and educational purposes only — not financial advice (NFA).**
+> **For informational and educational purposes only — not financial, investment, tax, or legal advice.**
 >
-> Market data is sourced from Yahoo Finance via `yfinance` and may be delayed, incomplete, or inaccurate. Past performance is not indicative of future results. Always do your own research or consult a qualified financial advisor before making investment decisions.
+> Adjusted daily closing prices for US and European UCITS ETFs are updated automatically each trading day after market close. Data is automated and may contain errors, omissions, or inaccuracies. Past performance is not indicative of future results. Always verify data independently and do your own research before making investment decisions.
 
 ## License
 
