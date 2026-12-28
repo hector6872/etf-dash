@@ -145,7 +145,7 @@ Open `http://localhost:8000` in your browser. `./dev.sh` automatically creates `
 
 > **For informational and educational purposes only — not financial, investment, tax, or legal advice.**
 >
-> Data is automated and may contain errors, omissions, or inaccuracies. Past performance is not indicative of future results. Always verify data independently and do your own research before making investment decisions.
+> Adjusted daily closing prices for US and European UCITS ETFs are updated automatically each trading day after market close. Data is automated and may contain errors, omissions, or inaccuracies. Past performance is not indicative of future results. Always verify data independently and do your own research before making investment decisions.
 
 ## License
 
